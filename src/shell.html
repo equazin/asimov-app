@@ -1718,6 +1718,33 @@
           </div>
         </div>
 
+        <!-- Datok Card -->
+        <div class="config-section" style="margin:18px;padding:18px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius)">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+            <span class="int-badge" style="background:rgba(255,204,0,.15);color:#cc9900">⭐</span>
+            <div>
+              <h3 style="margin:0;color:var(--text);font-size:15px;font-weight:700">Datok</h3>
+              <span style="font-size:11px;color:var(--text-muted)">Enriquecimiento de clientes por CUIT — actividad, directorio, deuda BCRA, cheques, apócrifas, PEP</span>
+            </div>
+            <span id="datok-state-pill" style="margin-left:auto;font-size:11px;padding:3px 8px;border-radius:10px;background:rgba(255,255,255,.08);color:var(--text-muted)">—</span>
+          </div>
+          <p class="cfg-hint">
+            Obtené una API key en <strong>datok.com.ar/api-empresas</strong> (plan trial: 100 consultas gratis). Se guarda cifrada en esta PC.
+          </p>
+          <div class="config-grid" style="max-width:100%">
+            <div class="config-field">
+              <label>API key (dk_live_… o dk_test_…)</label>
+              <input type="password" id="datok-api-key" placeholder="dk_live_..." autocomplete="off" />
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;align-items:center">
+            <button class="btn btn-primary btn-sm" onclick="saveDatokKey()">Guardar</button>
+            <button class="btn btn-outline btn-sm" onclick="testDatok()">Probar conexión</button>
+            <span class="save-msg ok" id="datok-save-msg" style="display:none">✓ Guardado</span>
+            <span id="datok-test-msg" style="font-size:11px;color:var(--text-muted)"></span>
+          </div>
+        </div>
+
       </div>
     </div>
 
@@ -4333,6 +4360,7 @@
         await refreshAirHistory();
       }
       await loadWaConfig();
+      await refreshDatokState();
     } catch (e) {
       document.getElementById("air-status-msg").textContent = "Error cargando config: " + e.message;
     }
@@ -4412,6 +4440,67 @@
     }
   }
   window.runWaSync = runWaSync;
+
+  // ── Datok — enriquecimiento de ficha de empresa ──────────────────────────
+  async function refreshDatokState() {
+    try {
+      const api = await waitForAsimov();
+      const r = await api.datok.status();
+      const pill = document.getElementById("datok-state-pill");
+      if (!pill) return;
+      if (r.ok && r.data && r.data.hasKey) {
+        pill.textContent = "✓ API key configurada";
+        pill.style.background = "rgba(34,197,94,.15)";
+        pill.style.color = "#22c55e";
+      } else {
+        pill.textContent = "Sin configurar";
+        pill.style.background = "rgba(255,255,255,.08)";
+        pill.style.color = "var(--text-muted)";
+      }
+    } catch (_) { /* silencioso */ }
+  }
+  window.refreshDatokState = refreshDatokState;
+
+  async function saveDatokKey() {
+    const input = document.getElementById("datok-api-key");
+    const msg = document.getElementById("datok-save-msg");
+    const testMsg = document.getElementById("datok-test-msg");
+    if (!input) return;
+    const key = input.value.trim();
+    if (!key) { alert("Pegá la API key de Datok."); return; }
+    try {
+      const api = await waitForAsimov();
+      const r = await api.datok.saveKey(key);
+      if (!r || r.ok === false) throw new Error((r && r.error) || "No se pudo guardar");
+      msg.style.display = "inline";
+      input.value = "";
+      testMsg.textContent = "";
+      setTimeout(() => { msg.style.display = "none"; }, 2000);
+      refreshDatokState();
+    } catch (e) {
+      alert("❌ " + (e.message || "Error al guardar la API key de Datok"));
+    }
+  }
+  window.saveDatokKey = saveDatokKey;
+
+  async function testDatok() {
+    const el = document.getElementById("datok-test-msg");
+    el.textContent = "Probando conexión…"; el.style.color = "var(--text-muted)";
+    try {
+      const api = await waitForAsimov();
+      const r = await api.datok.test();
+      if (r.ok && r.data) {
+        el.textContent = "✓ Conectado (" + r.data.toolCount + " tools disponibles)";
+        el.style.color = "#22c55e";
+      } else {
+        el.textContent = "✗ " + (r.error || "Error desconocido");
+        el.style.color = "var(--danger)";
+      }
+    } catch (e) {
+      el.textContent = "✗ " + e.message; el.style.color = "var(--danger)";
+    }
+  }
+  window.testDatok = testDatok;
 
   async function refreshAirStats() {
     try {

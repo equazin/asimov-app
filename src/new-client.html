@@ -450,6 +450,7 @@ td{ border-color:var(--border) !important; }
         <div class="field with-btn"><label>C.U.I.T. <span class="optional-label">Opcional</span></label>
           <input type="text" id="txtCuit" placeholder="XX-XXXXXXXX-X (opcional)" />
           <button class="field-btn" id="btnPadron" title="Consultar el CUIT en el padrón de AFIP (autocompleta razón social, condición IVA y domicilio)">🔎</button>
+          <button class="field-btn" id="btnDatok" title="Enriquecer con Datok (actividad económica, directorio, alertas BCRA/cheques/apócrifas/PEP) — consume 1 consulta">⭐</button>
         </div>
         <div class="field"><label>Condición IVA</label>
           <select id="selIva">
@@ -461,6 +462,8 @@ td{ border-color:var(--border) !important; }
           </select>
         </div>
         <div class="field"><label>Ing. Brutos</label><input type="text" /></div>
+
+        <div id="datokPanel" style="grid-column: 1 / -1; display:none; margin: 8px 0; padding: 10px 12px; border-radius: 6px; font-size: 12px; line-height: 1.5;"></div>
 
         <div class="section-title">Contacto</div>
         <div class="field"><label>Teléfono</label><input type="tel" id="txtTelefono" /></div>
@@ -704,7 +707,7 @@ td{ border-color:var(--border) !important; }
             <option>10 - IVA Liberado</option>
           </select>
         </div>
-        <div class="field"><label>Código actividad AFIP</label><input type="text" /></div>
+        <div class="field"><label>Código actividad AFIP</label><input type="text" id="txtCodActividad" /></div>
         <div class="field"><label>&nbsp;</label><div class="field-check"><input type="checkbox" checked /><label>Envío automático</label></div></div>
 
         <div class="section-title">Medio de pago electrónico</div>
@@ -771,6 +774,76 @@ td{ border-color:var(--border) !important; }
         alert("❌ " + (e.message || "No se pudo consultar el padrón de AFIP"));
       } finally {
         btn.disabled = false; btn.textContent = "🔎";
+      }
+    });
+
+    /* ─── Datok: enriquecer con actividad, directorio y alertas crediticias ─── */
+    document.getElementById("btnDatok").addEventListener("click", async () => {
+      const cuit = txtCuit.value.replace(/\D/g, "");
+      if (cuit.length !== 11) { alert("Ingresá un CUIT de 11 dígitos para consultar Datok."); return; }
+      if (!window.asimovNewClient || !window.asimovNewClient.datokLookup) {
+        alert("La consulta a Datok no está disponible en esta ventana.");
+        return;
+      }
+      const btn = document.getElementById("btnDatok");
+      const panel = document.getElementById("datokPanel");
+      btn.disabled = true; btn.textContent = "⏳";
+      try {
+        const res = await window.asimovNewClient.datokLookup(cuit);
+        if (!res || !res.ok) throw new Error((res && res.error) || "No se pudo consultar Datok");
+        const d = res.data;
+        if (!d || !d.encontrada) { alert("Datok no encontró datos para ese CUIT."); return; }
+
+        // Autocompletar sólo campos vacíos (no pisar lo que ya cargó el usuario)
+        if (d.razonSocial && !txtRazonSocial.value.trim()) txtRazonSocial.value = d.razonSocial;
+        const selIva = document.getElementById("selIva");
+        if (selIva && d.condicionIva) selIva.value = d.condicionIva;
+        const dom = document.getElementById("txtDomicilio");
+        if (dom && !dom.value.trim()) {
+          const parts = [d.domicilio.calle, d.domicilio.numero, d.domicilio.piso ? "Piso " + d.domicilio.piso : ""].filter(Boolean);
+          if (parts.length) dom.value = parts.join(" ");
+        }
+        const loc = document.getElementById("txtLocalidad");
+        if (loc && d.domicilio.localidad && !loc.value.trim()) loc.value = d.domicilio.localidad;
+        const cp = document.getElementById("txtCodPostal");
+        if (cp && d.domicilio.cp && !cp.value.trim()) cp.value = d.domicilio.cp;
+        const act = document.getElementById("txtCodActividad");
+        if (act && d.actividad && d.actividad.codigo && !act.value.trim()) act.value = d.actividad.codigo;
+
+        // Panel: resumen + alertas (solo si hay algo relevante)
+        const alertas = [];
+        if (d.alertas.pep) alertas.push("⚠️ Persona Expuesta Políticamente (PEP)");
+        if (d.alertas.facturasApocrifas) alertas.push("🚨 Figura en el padrón de facturas apócrifas de AFIP");
+        if (d.alertas.bcra.tieneDeuda) {
+          const sit = d.alertas.bcra.peorSituacion;
+          const total = (d.alertas.bcra.montoTotalMiles * 1000).toLocaleString("es-AR", { maximumFractionDigits: 0 });
+          alertas.push("💳 Deuda BCRA: $" + total + " en " + d.alertas.bcra.entidades + " entidad(es), peor situación " + sit);
+        }
+        if (d.alertas.chequesRechazados > 0) alertas.push("🧾 " + d.alertas.chequesRechazados + " cheque(s) rechazado(s)");
+
+        const hayAlerta = alertas.length > 0;
+        const resumen = [];
+        if (d.tipoSocietario) resumen.push(d.tipoSocietario);
+        if (d.fechaConstitucion) resumen.push("desde " + d.fechaConstitucion);
+        if (d.actividad && d.actividad.descripcion) resumen.push(d.actividad.descripcion);
+        if (d.esEmpleador) resumen.push("empleador");
+
+        const direct = d.autoridades.slice(0, 5).map((a) => a.cargo + ": " + a.nombre).join(" · ");
+
+        panel.style.display = "block";
+        panel.style.background = hayAlerta ? "#fff4f4" : "#f0f7ff";
+        panel.style.border = hayAlerta ? "1px solid #e07070" : "1px solid #8ab4e8";
+        panel.style.color = "#222";
+        panel.innerHTML =
+          '<div style="font-weight:600; margin-bottom:4px;">⭐ Datok</div>' +
+          (resumen.length ? '<div>' + resumen.map((s) => s.replace(/</g, "&lt;")).join(" · ") + '</div>' : '') +
+          (direct ? '<div style="margin-top:4px;"><b>Directorio:</b> ' + direct.replace(/</g, "&lt;") + '</div>' : '') +
+          (alertas.length ? '<div style="margin-top:6px; color:#a00;">' + alertas.map((a) => a.replace(/</g, "&lt;")).join('<br>') + '</div>' : '') +
+          (!alertas.length ? '<div style="margin-top:4px; color:#2a7a2a;">✓ Sin alertas en BCRA, cheques, apócrifas ni PEP</div>' : '');
+      } catch (e) {
+        alert("❌ " + (e.message || "No se pudo consultar Datok"));
+      } finally {
+        btn.disabled = false; btn.textContent = "⭐";
       }
     });
 

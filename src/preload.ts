@@ -395,6 +395,14 @@ const api = {
     libroIvaExport: (desde: string, hasta: string) => ipcRenderer.invoke("afip:libro-iva-export", desde, hasta) as Promise<{ ok: boolean; data?: { count: number; files: string[] }; error?: string }>,
   },
 
+  // Datok — enriquecimiento de ficha de empresa por CUIT
+  datok: {
+    status: () => ipcRenderer.invoke("datok:status") as Promise<{ ok: boolean; data?: { enabled: boolean; hasKey: boolean; canConfigure: boolean }; error?: string }>,
+    saveKey: (apiKey: string) => ipcRenderer.invoke("datok:save-key", apiKey) as Promise<{ ok: boolean; error?: string }>,
+    test: () => ipcRenderer.invoke("datok:test") as Promise<{ ok: boolean; data?: { toolCount: number }; error?: string }>,
+    fichaEmpresa: (cuit: string) => ipcRenderer.invoke("datok:ficha-empresa", cuit) as Promise<{ ok: boolean; data?: any; error?: string }>,
+  },
+
   // Esquemas / kits — necesario en el shell para expandir componentes al reimprimir
   // una factura vieja con show_kit_components = 1.
   kits: {

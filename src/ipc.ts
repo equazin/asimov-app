@@ -56,6 +56,7 @@ import { registerAirIpc } from "./ipc/air";
 import { registerWhatsappIpc } from "./ipc/wa";
 import { registerAfipIpc } from "./ipc/afip";
 import { registerCrmIpc } from "./ipc/crm";
+import { registerDatokIpc } from "./ipc/datok";
 import { setInvoicePrintPreferences, previewCommissionForInvoice, persistInternalExpense, persistStockAdjustment, type InternalExpenseForm, type StockAdjustmentForm } from "./documents";
 
 export function registerIpcHandlers(deps: IpcDeps): void {
@@ -66,6 +67,7 @@ export function registerIpcHandlers(deps: IpcDeps): void {
   registerWhatsappIpc(deps);
   registerAfipIpc(deps);
   registerCrmIpc(deps);
+  registerDatokIpc(deps);
 
   // Enforcement de rol en el proceso main (fuente de verdad; el gating del shell
   // es solo UX). Sin sesión se niega por defecto para las acciones sensibles.
