@@ -291,9 +291,20 @@ export async function callWsfe(
   }
   const text = await res.text();
   if (!res.ok) {
-    let detail = `HTTP ${res.status}`;
-    try { detail = (findDeep(xmlParser.parse(text), 'faultstring') as string) || detail; } catch { /* usa HTTP */ }
-    throw new Error(`WSFE ${soapAction} falló: ${detail}`);
+    let fault: string | null = null;
+    try { fault = (findDeep(xmlParser.parse(text), 'faultstring') as string) || null; } catch { /* no es XML */ }
+    // Distinción clave: un SOAP Fault (hay <faultstring>) es un error de
+    // dominio (credencial inválida, método inexistente, etc.) y debe caer
+    // como error permanente → factura rechazada. Un 5xx crudo (sin fault) es
+    // un bache del servicio AFIP → la factura queda "pendiente de CAE" para
+    // que el reintento automático la levante cuando el servicio vuelva.
+    if (fault) {
+      throw new Error(`WSFE ${soapAction} falló: ${fault}`);
+    }
+    if (res.status >= 500) {
+      throw new AfipUnavailableError(`AFIP respondió HTTP ${res.status} en ${soapAction}.`);
+    }
+    throw new Error(`WSFE ${soapAction} falló: HTTP ${res.status}`);
   }
   return text;
 }

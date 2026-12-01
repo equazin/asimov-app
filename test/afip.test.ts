@@ -77,7 +77,9 @@ describe("afip/qr — QR de AFIP (RG 4892)", () => {
       importe: 121, tipoDocRec: 80, nroDocRec: 27111111112, codAut: 75123456789012,
     });
     expect(url.startsWith("https://www.afip.gob.ar/fe/qr/?p=")).toBe(true);
-    const b64 = url.split("p=")[1];
+    // El base64 viene URL-encoded (`%2B`/`%2F`/`%3D` → `+`/`/`/`=`) para que
+    // algunos lectores de QR estrictos no confundan `+` con espacio.
+    const b64 = decodeURIComponent(url.split("p=")[1]);
     const json = JSON.parse(Buffer.from(b64, "base64").toString("utf8"));
     expect(json).toMatchObject({
       ver: 1, cuit: 30712345678, ptoVta: 3, tipoCmp: 6, nroCmp: 43,

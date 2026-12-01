@@ -38,5 +38,8 @@ export function buildAfipQrUrl(data: AfipQrData): string {
     codAut: data.codAut,
   };
   const b64 = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64');
-  return `https://www.afip.gob.ar/fe/qr/?p=${b64}`;
+  // URL-encode porque el base64 estándar contiene `+`, `/` y `=`, que como
+  // query string algunos lectores de QR interpretan mal (p.ej. `+` como espacio).
+  // AFIP acepta tanto base64 como base64url; esto es defensivo.
+  return `https://www.afip.gob.ar/fe/qr/?p=${encodeURIComponent(b64)}`;
 }

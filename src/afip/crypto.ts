@@ -40,7 +40,13 @@ export function signTRA(traXml: string, certPem: string, keyPem: string): string
     authenticatedAttributes: [
       { type: forge.pki.oids.contentType, value: forge.pki.oids.data },
       { type: forge.pki.oids.messageDigest },
-      { type: forge.pki.oids.signingTime, value: new Date().toString() },
+      // `signingTime` debe ser un Date para que node-forge lo serialice como
+      // UTCTime/GeneralizedTime (ASN.1). Pasarlo como .toString() genera una
+      // fecha en formato legible ("Mon Dec 01 ...") que puede romper la
+      // verificación CMS del WSAA de AFIP intermitentemente.
+      // El tipado de @types/node-forge pide string, pero el runtime acepta
+      // Date — es la forma canónica según los ejemplos oficiales.
+      { type: forge.pki.oids.signingTime, value: new Date() as unknown as string },
     ],
   });
   p7.sign({ detached: false });
