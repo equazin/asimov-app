@@ -1312,7 +1312,7 @@ td{ border-color:var(--border) !important; }
       if (!data) return;
       if (data.showKitComponents) data.items = await hydrateKitComponents(data.items);
       window.renderComprobante("presupuesto", data);
-      setTimeout(function() { window.print(); }, 40);
+      setTimeout(function() { window.outputComprobante(); }, 40);
     }
     document.getElementById("btnPrint").addEventListener("click", printQuote);
     document.addEventListener("keydown", function (e) { if (e.key === "F9") { e.preventDefault(); printQuote(); } });

@@ -2718,7 +2718,7 @@
         };
       } else { return; }
       window.renderComprobante(type, data);
-      setTimeout(function () { window.print(); }, 80);
+      setTimeout(function () { window.outputComprobante(); }, 80);
     } catch (e) {
       alert((e && e.message) || "No se pudo imprimir el documento.");
     } finally {

@@ -1989,7 +1989,7 @@ td{ border-color:var(--border) !important; }
         data.items = await hydrateKitComponents(data.items);
       }
       window.renderComprobante("factura", data);
-      setTimeout(function() { window.print(); }, 40);
+      setTimeout(function() { window.outputComprobante(); }, 40);
     }
     document.getElementById("btnPrint").addEventListener("click", function () { printFactura(); });
     document.addEventListener("keydown", function (e) { if (e.key === "F9") { e.preventDefault(); printFactura(); } });

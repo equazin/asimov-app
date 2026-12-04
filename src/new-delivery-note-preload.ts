@@ -27,4 +27,10 @@ const api = {
 };
 
 contextBridge.exposeInMainWorld("asimovNewDeliveryNote", api);
+
+// Exportar el comprobante a PDF con nombre sugerido (ver comprobante-print.js).
+contextBridge.exposeInMainWorld("asimovPrint", {
+  savePdf: (name: string) =>
+    ipcRenderer.invoke("print:save-pdf", name) as Promise<{ ok: boolean; filePath?: string; cancelled?: boolean; error?: string }>,
+});
 export type AsimovNewDeliveryNoteApi = typeof api;

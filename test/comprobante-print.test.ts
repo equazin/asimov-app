@@ -371,3 +371,24 @@ describe("nombre de archivo al exportar a PDF", () => {
     expect(document.title).toBe("Asimov - Factura");
   });
 });
+
+describe("salida del comprobante: impresora o PDF", () => {
+  it("sin puente de PDF usa el diálogo de impresión del sistema", () => {
+    let printed = 0;
+    const window: Record<string, unknown> = { print: () => { printed += 1; } };
+    runInNewContext(js, { window, document: { getElementById: () => null }, Intl, Number, String, isFinite, setTimeout });
+    (window.outputComprobante as () => void)();
+    expect(printed).toBe(1);
+  });
+
+  it("los formularios y el listado pasan por el selector en vez de window.print()", () => {
+    for (const file of ["new-invoice.html", "new-quote.html", "new-sale-order.html", "shell.html"]) {
+      const html = readFileSync(resolve(process.cwd(), "src", file), "utf8");
+      expect(html).toContain("window.outputComprobante()");
+    }
+    for (const file of ["preload.ts", "new-invoice-preload.ts", "new-quote-preload.ts", "new-sale-order-preload.ts", "new-delivery-note-preload.ts", "new-receipt-preload.ts"]) {
+      const src = readFileSync(resolve(process.cwd(), "src", file), "utf8");
+      expect(src).toContain('ipcRenderer.invoke("print:save-pdf", name)');
+    }
+  });
+});

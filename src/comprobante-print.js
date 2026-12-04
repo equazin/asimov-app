@@ -450,18 +450,18 @@
   // Pone el nombre sugerido como título mientras dura la impresión y restaura
   // el título original al cerrar el diálogo.
   var originalTitle = null;
+  function restorePrintTitle() {
+    if (originalTitle === null) return;
+    document.title = originalTitle;
+    originalTitle = null;
+    if (typeof window.removeEventListener === "function") window.removeEventListener("afterprint", restorePrintTitle);
+  }
   function applyPrintTitle(type, data) {
     var name = window.comprobanteFileName(type, data);
     if (!name) return;
     if (originalTitle === null) {
       originalTitle = document.title;
-      if (typeof window.addEventListener === "function") {
-        window.addEventListener("afterprint", function restoreTitle() {
-          window.removeEventListener("afterprint", restoreTitle);
-          document.title = originalTitle;
-          originalTitle = null;
-        });
-      }
+      if (typeof window.addEventListener === "function") window.addEventListener("afterprint", restorePrintTitle);
     }
     document.title = name;
   }
@@ -497,6 +497,84 @@
     var data = window.getPrintData();
     if (!data) return; // getPrintData ya avisó qué falta
     window.renderComprobante(type, data);
-    setTimeout(function () { window.print(); }, 40);
+    setTimeout(function () { window.outputComprobante(); }, 40);
+  };
+
+  // ---------- Salida: impresora o PDF ----------
+  // El diálogo de "Microsoft Print to PDF" no deja prefijar el nombre del
+  // archivo, así que el PDF lo genera el proceso principal (print:save-pdf)
+  // con su propio "Guardar como" y el nombre de comprobanteFileName().
+  var CHOOSER_ID = "cbt-output-chooser";
+
+  function closeChooser() {
+    var el = document.getElementById(CHOOSER_ID);
+    if (el && el.parentNode) el.parentNode.removeChild(el);
+    document.removeEventListener("keydown", onChooserKey, true);
+  }
+  function onChooserKey(e) {
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); cancelOutput(); }
+  }
+  function cancelOutput() { closeChooser(); restorePrintTitle(); }
+  function savePdf() {
+    closeChooser();
+    window.asimovPrint.savePdf(document.title).then(function (res) {
+      restorePrintTitle();
+      if (res && !res.ok && !res.cancelled) alert(res.error || "No se pudo generar el PDF.");
+    }).catch(function (err) {
+      restorePrintTitle();
+      alert((err && err.message) || "No se pudo generar el PDF.");
+    });
+  }
+  function chooserButton(label, primary, onClick) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.textContent = label;
+    b.style.cssText =
+      "padding:10px 18px;border-radius:6px;font:600 13px system-ui,sans-serif;cursor:pointer;" +
+      (primary
+        ? "background:#2f7fe0;color:#fff;border:1px solid #2f7fe0;"
+        : "background:transparent;color:#e6e9ef;border:1px solid #4a5160;");
+    b.addEventListener("click", onClick);
+    return b;
+  }
+
+  window.outputComprobante = function () {
+    // Sin puente al proceso principal (ventana sin preload de impresión) se
+    // conserva el comportamiento anterior: diálogo de impresión del sistema.
+    if (!window.asimovPrint || typeof window.asimovPrint.savePdf !== "function") {
+      window.print();
+      return;
+    }
+    closeChooser();
+    var overlay = document.createElement("div");
+    overlay.id = CHOOSER_ID;
+    overlay.style.cssText =
+      "position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);";
+    var box = document.createElement("div");
+    box.style.cssText =
+      "background:#1b1f27;border:1px solid #333a47;border-radius:10px;padding:20px 22px;min-width:320px;" +
+      "max-width:520px;color:#e6e9ef;font:13px system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.5);";
+    var title = document.createElement("div");
+    title.textContent = "¿Cómo querés sacar el comprobante?";
+    title.style.cssText = "font-weight:700;font-size:14px;margin-bottom:6px;";
+    var name = document.createElement("div");
+    name.textContent = document.title + ".pdf";
+    name.style.cssText = "color:#9aa3b2;font-size:12px;margin-bottom:16px;word-break:break-word;";
+    var row = document.createElement("div");
+    row.style.cssText = "display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;";
+    var btnCancel = chooserButton("Cancelar", false, cancelOutput);
+    var btnPrint = chooserButton("Imprimir", false, function () { closeChooser(); window.print(); });
+    var btnPdf = chooserButton("Guardar PDF", true, savePdf);
+    row.appendChild(btnCancel);
+    row.appendChild(btnPrint);
+    row.appendChild(btnPdf);
+    box.appendChild(title);
+    box.appendChild(name);
+    box.appendChild(row);
+    overlay.appendChild(box);
+    overlay.addEventListener("click", function (e) { if (e.target === overlay) cancelOutput(); });
+    document.body.appendChild(overlay);
+    document.addEventListener("keydown", onChooserKey, true);
+    btnPdf.focus();
   };
 })();

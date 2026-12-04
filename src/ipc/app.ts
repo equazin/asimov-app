@@ -7,7 +7,9 @@
  *  - print:*   — impresión desde ventana activa + printers preferidos
  *  - notify:*  — notificaciones nativas
  */
-import { app, BrowserWindow, ipcMain, Notification, shell } from "electron";
+import { promises as fs } from "node:fs";
+import path from "node:path";
+import { app, BrowserWindow, dialog, ipcMain, Notification, shell } from "electron";
 import {
   getLaunchAtStartup,
   getShellPreferences,
@@ -21,6 +23,19 @@ import {
 } from "../config";
 import { setLaunchAtStartupEnabled } from "../tray";
 import { safeStr, normalizeShellBackground, type IpcDeps } from "./shared";
+
+const PDF_NAME_MAX = 150;
+
+/** Nombre de archivo seguro para Windows a partir de lo que manda el renderer. */
+export function pdfFileName(raw: unknown): string {
+  const clean = safeStr(raw)
+    .replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/^[\s.]+|[\s.]+$/g, "")
+    .slice(0, PDF_NAME_MAX)
+    .trim();
+  return clean || "comprobante";
+}
 
 export function registerAppIpc(deps: IpcDeps): void {
   // --- App info ------------------------------------------------------------
@@ -76,6 +91,28 @@ export function registerAppIpc(deps: IpcDeps): void {
         (success, failureReason) => resolve(success ? { ok: true } : { ok: false, error: failureReason }),
       );
     });
+  });
+
+  // Exporta la ventana a PDF proponiendo el nombre que arma el renderer
+  // (tipo + número + cliente + CUIT). El diálogo de "Microsoft Print to PDF"
+  // no permite prefijar el nombre, por eso el PDF se genera acá.
+  ipcMain.handle("print:save-pdf", async (event, rawName: unknown) => {
+    const window = BrowserWindow.fromWebContents(event.sender) ?? deps.getMainWindow();
+    if (!window) return { ok: false, error: "No hay ventana activa." };
+    const { filePath, canceled } = await dialog.showSaveDialog(window, {
+      title: "Guardar comprobante como PDF",
+      defaultPath: path.join(app.getPath("downloads"), `${pdfFileName(rawName)}.pdf`),
+      filters: [{ name: "Documento PDF", extensions: ["pdf"] }],
+    });
+    if (canceled || !filePath) return { ok: false, cancelled: true };
+    try {
+      const pdf = await event.sender.printToPDF({ printBackground: true, pageSize: "A4", preferCSSPageSize: true });
+      await fs.writeFile(filePath, pdf);
+      shell.showItemInFolder(filePath);
+      return { ok: true, filePath };
+    } catch (error: unknown) {
+      return { ok: false, error: error instanceof Error ? error.message : "No se pudo generar el PDF." };
+    }
   });
 
   ipcMain.handle("print:list", async (event) => {
