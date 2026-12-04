@@ -411,9 +411,65 @@
 
   var MEMBRETE = { factura: mbFactura, pedido: mbPedido, presupuesto: mbPresupuesto, remito: mbRemito, recibo: mbRecibo, comision: mbComision };
 
+  // ---------- Nombre del archivo al exportar a PDF ----------
+  // El diálogo de impresión ("Microsoft Print to PDF" / "Guardar como PDF")
+  // propone como nombre de archivo el título de la página. Lo armamos con
+  // tipo + número + cliente + CUIT, p. ej.
+  //   "Factura A 0002-00000123 - TRANSCLOR S A - 30637695335"
+  var FILE_DOC_NAME = { pedido: "Pedido", presupuesto: "Presupuesto", remito: "Remito", recibo: "Recibo", comision: "Nota de comision" };
+  var MAX_FILE_PARTY = 60;
+
+  function fileSafe(s) {
+    return String(s == null ? "" : s)
+      .replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ")
+      .replace(/\s+/g, " ")
+      .replace(/^[\s.]+|[\s.]+$/g, "");
+  }
+  function capitalize(s) {
+    s = String(s || "").toLowerCase();
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+
+  /**
+   * @param {string} type  factura | pedido | presupuesto | remito | recibo | comision
+   * @param {{ number?: string, letter?: string, documentName?: string, party?: { name?: string, cuit?: string } }} data
+   * @returns {string} nombre de archivo sugerido, sin extensión
+   */
+  window.comprobanteFileName = function (type, data) {
+    data = data || {};
+    var party = data.party || {};
+    var docName = type === "factura" || !FILE_DOC_NAME[type]
+      ? capitalize(d(data.documentName, "FACTURA")) + (data.letter ? " " + String(data.letter).toUpperCase() : "")
+      : FILE_DOC_NAME[type];
+    var head = fileSafe(docName + " " + d(data.number));
+    var name = fileSafe(party.name).slice(0, MAX_FILE_PARTY).replace(/\s+$/, "");
+    var cuit = String(party.cuit == null ? "" : party.cuit).replace(/\D/g, "");
+    return [head, name, cuit].filter(function (part) { return !!part; }).join(" - ");
+  };
+
+  // Pone el nombre sugerido como título mientras dura la impresión y restaura
+  // el título original al cerrar el diálogo.
+  var originalTitle = null;
+  function applyPrintTitle(type, data) {
+    var name = window.comprobanteFileName(type, data);
+    if (!name) return;
+    if (originalTitle === null) {
+      originalTitle = document.title;
+      if (typeof window.addEventListener === "function") {
+        window.addEventListener("afterprint", function restoreTitle() {
+          window.removeEventListener("afterprint", restoreTitle);
+          document.title = originalTitle;
+          originalTitle = null;
+        });
+      }
+    }
+    document.title = name;
+  }
+
   window.renderComprobante = function (type, data) {
     var area = document.getElementById("print-area");
     if (!area) return;
+    applyPrintTitle(type, data);
     var mb = MEMBRETE[type] || mbFactura;
     var documentEnd =
       '<div class="document-end">' +

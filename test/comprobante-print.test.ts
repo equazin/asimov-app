@@ -320,3 +320,54 @@ describe("datos del receptor y cotización", () => {
     expect(render({ party: { name: "Cli" }, usdRate: 0 })).not.toContain("Cotización:");
   });
 });
+
+describe("nombre de archivo al exportar a PDF", () => {
+  function load() {
+    const area = { className: "", innerHTML: "" };
+    const listeners: Record<string, () => void> = {};
+    const window: Record<string, unknown> = {
+      addEventListener: (name: string, fn: () => void) => { listeners[name] = fn; },
+      removeEventListener: (name: string) => { delete listeners[name]; },
+    };
+    const document = { title: "Asimov - Factura", getElementById: () => area };
+    runInNewContext(js, { window, document, Intl, Number, String, isFinite, setTimeout });
+    return {
+      document,
+      listeners,
+      fileName: window.comprobanteFileName as (t: string, d: unknown) => string,
+      render: window.renderComprobante as (t: string, d: unknown) => void,
+    };
+  }
+
+  it("arma tipo + letra + número + cliente + CUIT", () => {
+    const { fileName } = load();
+    expect(fileName("factura", {
+      letter: "A", number: "0002-00000123",
+      party: { name: "TRANSCLOR S A", cuit: "30-63769533-5" },
+    })).toBe("Factura A 0002-00000123 - TRANSCLOR S A - 30637695335");
+    expect(fileName("factura", {
+      letter: "B", documentName: "NOTA DE CRÉDITO", number: "0001-00000002", party: { name: "Cli" },
+    })).toBe("Nota de crédito B 0001-00000002 - Cli");
+    expect(fileName("remito", { number: "R-0001", party: { name: "Cli", cuit: "20111111112" } }))
+      .toBe("Remito R-0001 - Cli - 20111111112");
+  });
+
+  it("quita caracteres inválidos para nombres de archivo de Windows", () => {
+    const { fileName } = load();
+    const name = fileName("presupuesto", { number: "P/0001", party: { name: 'ACME: "Sur" <S.R.L.>' } });
+    expect(name).not.toMatch(/[\/:*?"<>|]/);
+    expect(name).toBe("Presupuesto P 0001 - ACME Sur S.R.L");
+  });
+
+  it("pone el nombre como título al imprimir y lo restaura al terminar", () => {
+    const { document, listeners, render } = load();
+    render("factura", {
+      letter: "A", number: "0002-00000123", party: { name: "TRANSCLOR S A", cuit: "30637695335" },
+      items: [{ code: "1", description: "X", qty: 1, unitPrice: 100, ivaPct: 21 }],
+      totals: { subtotal: 100, iva: 21, total: 121 },
+    });
+    expect(document.title).toBe("Factura A 0002-00000123 - TRANSCLOR S A - 30637695335");
+    listeners.afterprint();
+    expect(document.title).toBe("Asimov - Factura");
+  });
+});
