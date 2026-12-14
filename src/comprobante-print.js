@@ -399,6 +399,99 @@
       "</div></div>";
   }
 
+  // ---------- Recibo: importe en letras, comprobantes cancelados y medios de pago ----------
+  var UNIDADES = ["", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez",
+    "once", "doce", "trece", "catorce", "quince", "dieciséis", "diecisiete", "dieciocho", "diecinueve", "veinte",
+    "veintiuno", "veintidós", "veintitrés", "veinticuatro", "veinticinco", "veintiséis", "veintisiete", "veintiocho", "veintinueve"];
+  var DECENAS = ["", "", "", "treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa"];
+  var CENTENAS = ["", "ciento", "doscientos", "trescientos", "cuatrocientos", "quinientos", "seiscientos", "setecientos", "ochocientos", "novecientos"];
+  function hastaMil(n) {
+    if (n === 100) return "cien";
+    var c = Math.floor(n / 100), r = n % 100, out = [];
+    if (c) out.push(CENTENAS[c]);
+    if (r < 30) { if (r) out.push(UNIDADES[r]); }
+    else { var u = r % 10; out.push(DECENAS[Math.floor(r / 10)] + (u ? " y " + UNIDADES[u] : "")); }
+    return out.join(" ");
+  }
+  // "uno" se apocopa delante de "mil" y "millones": "veintiún mil", "un millón".
+  function apocopar(t) { return t.replace(/veintiuno$/, "veintiún").replace(/uno$/, "un"); }
+  function enteroEnLetras(n) {
+    if (n === 0) return "cero";
+    var millones = Math.floor(n / 1e6), miles = Math.floor((n % 1e6) / 1000), resto = n % 1000, out = [];
+    if (millones) out.push(millones === 1 ? "un millón" : apocopar(enteroEnLetras(millones)) + " millones");
+    if (miles) out.push(miles === 1 ? "mil" : apocopar(hastaMil(miles)) + " mil");
+    if (resto) out.push(hastaMil(resto));
+    return out.join(" ");
+  }
+  /**
+   * @param {number} amount importe en pesos
+   * @returns {string} p. ej. "Pesos un mil doscientos con 50/100"
+   */
+  window.importeEnLetras = function (amount) {
+    var v = Math.round(Math.abs(Number(amount) || 0) * 100);
+    var entero = Math.floor(v / 100), cent = v % 100;
+    var texto = enteroEnLetras(entero);
+    // "un millón de pesos": los millones redondos llevan "de".
+    var de = entero >= 1e6 && entero % 1e6 === 0 ? " de pesos" : "";
+    return (de ? capitalize(texto) + de : "Pesos " + texto) + " con " + (cent < 10 ? "0" : "") + cent + "/100";
+  };
+
+  var METODO_LABEL = { efectivo: "Efectivo", transferencia: "Transferencia bancaria", cheque: "Cheque", tarjeta: "Tarjeta", otros: "Otros" };
+  function shortDate(v) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || ""));
+    return m ? m[3] + "/" + m[2] + "/" + m[1] : String(v || "");
+  }
+  function paymentDetail(p) {
+    var parts = [];
+    if (p.banco) parts.push(p.banco);
+    if (p.referencia) parts.push("Nº " + p.referencia);
+    if (p.tipo) parts.push(p.tipo);
+    if (p.fecha) parts.push((p.metodo === "cheque" ? "Vto. " : "") + shortDate(p.fecha));
+    return parts.join(" · ");
+  }
+  function reciboRows(data) { return (data.invoices || []).length + (data.payments || []).length; }
+  function reciboBody(data) {
+    var p = data.party || {};
+    var invoices = data.invoices || [];
+    var payments = data.payments || [];
+    var concepto = d(data.notes, "cancelación de los comprobantes detallados");
+    var html =
+      '<div class="rc-statement">' +
+        "Recibimos de <b>" + esc(d(p.name, "—")) + "</b> la suma de <b>" + esc(window.importeEnLetras(data.total)) + "</b> " +
+        "(" + money(data.total) + "), en concepto de: " + esc(concepto.replace(/^En concepto de:?\s*/i, "")) +
+      "</div>";
+    if (invoices.length) {
+      var saldoTotal = 0;
+      var invRows = invoices.map(function (f) {
+        var original = Number(f.original) || 0, paid = Number(f.paid) || 0;
+        var saldo = Math.max(0, round2(original - paid));
+        saldoTotal += saldo;
+        return "<tr><td>" + esc(d(f.number, "—")) + "</td>" +
+          '<td class="c">' + esc(f.date ? shortDate(f.date) : "—") + "</td>" +
+          '<td class="r">' + (original ? money(original) : "—") + "</td>" +
+          '<td class="r">' + money(paid) + "</td>" +
+          '<td class="r">' + (original ? money(saldo) : "—") + "</td></tr>";
+      }).join("");
+      html += '<div class="rc-section">Comprobantes cancelados</div>' +
+        '<table class="items"><thead><tr><th>Comprobante</th><th class="c">Fecha</th><th class="r">Importe</th>' +
+        '<th class="r">Cobrado</th><th class="r">Saldo</th></tr></thead><tbody>' + invRows + "</tbody></table>";
+    }
+    if (payments.length) {
+      var payRows = payments.map(function (m) {
+        return "<tr><td>" + esc(METODO_LABEL[m.metodo] || d(m.metodo, "—")) + "</td>" +
+          "<td>" + esc(paymentDetail(m)) + "</td>" +
+          '<td class="r">' + money(m.importe) + "</td></tr>";
+      }).join("");
+      html += '<div class="rc-section">Forma de pago</div>' +
+        '<table class="items"><thead><tr><th>Medio</th><th>Detalle</th><th class="r">Importe</th></tr></thead>' +
+        "<tbody>" + payRows + "</tbody></table>";
+    }
+    return html;
+  }
+  function signatureBlock() {
+    return '<div class="rc-sign"><div><span>Firma</span></div><div><span>Aclaración</span></div></div>';
+  }
+
   function documentSummaryBlock(type, data) {
     var authorization = type === "factura" ? caeBlock(data) : "";
     var totals = totalsBlock(type, data);
@@ -471,21 +564,23 @@
     if (!area) return;
     applyPrintTitle(type, data);
     var mb = MEMBRETE[type] || mbFactura;
+    var isRecibo = type === "recibo";
     var documentEnd =
       '<div class="document-end">' +
         documentSummaryBlock(type, data) +
-        notesBlock(data) +
+        // El recibo ya dice el concepto en el cuerpo; cierra con firma y aclaración.
+        (isRecibo ? signatureBlock() : notesBlock(data)) +
         footBlock() +
       "</div>";
     // En comprobantes de una hoja, el resumen y el pie quedan anclados al margen
     // inferior. A partir de 17 renglones se conserva el flujo multipágina para
     // no superponer el cierre ni recortar contenido cuando una fila ocupa más alto.
-    var pinDocumentEnd = (data.items || []).length <= 16;
+    var pinDocumentEnd = (data.items || []).length <= 16 && (!isRecibo || reciboRows(data) <= 16);
     area.className = "cbt mb-" + type + (pinDocumentEnd ? " document-end-pinned" : "");
     area.innerHTML =
       mb(data) +
       partyBlock(data) +
-      itemsTable(type, data) +
+      (isRecibo ? reciboBody(data) : itemsTable(type, data)) +
       documentEnd;
   };
 

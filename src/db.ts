@@ -1039,6 +1039,8 @@ export function initDb(dbPath?: string): void {
   try { _db.exec("ALTER TABLE invoice_items ADD COLUMN cost REAL NOT NULL DEFAULT 0"); } catch {}
   // Desglose JSON de los medios usados en cada recibo de compra.
   try { _db.exec("ALTER TABLE purchase_receipts ADD COLUMN payment_breakdown TEXT"); } catch {}
+  // Desglose JSON de los medios de cobro de cada recibo de venta (para reimprimirlo completo).
+  try { _db.exec("ALTER TABLE receipts ADD COLUMN payment_breakdown TEXT"); } catch {}
   // Trazabilidad por ítem recibido: lote, vencimiento y números de serie
   // (JSON array, una serie por unidad recibida).
   try { _db.exec("ALTER TABLE goods_receipt_items ADD COLUMN lot TEXT"); } catch {}

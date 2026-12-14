@@ -1379,6 +1379,19 @@ td{ border-color:var(--border) !important; }
     updateCobroSummary();
 
     /* ─── Impresión de comprobante ─── */
+    // Medios de cobro cargados: un renglón por medio y uno por cada cheque.
+    function printPayments() {
+      var out = [];
+      ["efectivo", "transferencia", "tarjeta", "otros"].forEach(function (m) {
+        if (methodAmts[m] > 0) out.push({ metodo: m, importe: methodAmts[m] });
+      });
+      var conImporte = cheques.filter(function (c) { return Number(c.importe) > 0; });
+      conImporte.forEach(function (c) {
+        out.push({ metodo: "cheque", importe: Number(c.importe), banco: c.banco, referencia: c.nro, fecha: c.fecha, tipo: c.tipo });
+      });
+      if (!conImporte.length && methodAmts.cheque > 0) out.push({ metodo: "cheque", importe: methodAmts.cheque });
+      return out;
+    }
     window.getPrintData = function () {
       if (!document.getElementById("txtClienteNombre").value.trim()) { alert("Seleccione un cliente antes de imprimir."); return null; }
       if (!facturas.length) { alert("Agregue al menos una factura al recibo."); return null; }
@@ -1390,7 +1403,8 @@ td{ border-color:var(--border) !important; }
         party: { name: document.getElementById("txtClienteNombre").value, cuit: cli.cuit || "", iva: cli.condicionIva || cli.iva || "", address: cli.domicilio || cli.address || "" },
         notes: (document.getElementById("txtConcepto") || {}).value || "",
         total: total,
-        items: facturas.map(function (f) { return { code: f.nroFact, description: "Cancelación de factura", qty: 1, unit: "", unitPrice: f.cobrado, ivaPct: "", lineTotal: f.cobrado }; }),
+        invoices: facturas.map(function (f) { return { number: f.nroFact, date: f.fecha, original: Number(f.importe || f.saldo || 0), paid: Number(f.cobrado || 0) }; }),
+        payments: printPayments(),
       };
     };
     document.getElementById("btnPrint").addEventListener("click", function () { window.printComprobante("recibo"); });

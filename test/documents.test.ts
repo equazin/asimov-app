@@ -676,3 +676,27 @@ describe("documents — nota de comisión (costo de sobrefacturación)", () => {
     expect(one("SELECT COUNT(*) c FROM commission_notes WHERE id=?", note.id).c).toBe(0);
   });
 });
+
+describe("documents — recibo de venta conserva los medios de cobro", () => {
+  it("guarda un renglón por medio y uno por cheque para poder reimprimirlo", () => {
+    const receipt = persistReceipt({
+      clienteNombre: "Cli",
+      totalCobrado: 1500,
+      facturas: [{ nroFact: "A-1", importe: 2000, cobrado: 1500 }],
+      cobro: {
+        efectivo: 0, transferencia: 1000, cheque: 500, tarjeta: 0, otros: 0,
+        cheques: [{ banco: "Banco Nación", nro: "123", fecha: "2027-01-15", importe: 500, tipo: "Diferido" }],
+      },
+    });
+    const header = one("SELECT payment_breakdown FROM receipts WHERE id=?", receipt.id);
+    expect(JSON.parse(header.payment_breakdown)).toEqual([
+      { metodo: "transferencia", importe: 1000 },
+      { metodo: "cheque", importe: 500, banco: "Banco Nación", referencia: "123", fecha: "2027-01-15", tipo: "Diferido" },
+    ]);
+  });
+
+  it("sin desglose deja el campo vacío", () => {
+    const receipt = persistReceipt({ clienteNombre: "Cli", totalCobrado: 10, facturas: [{ nroFact: "A-1", cobrado: 10 }] });
+    expect(one("SELECT payment_breakdown FROM receipts WHERE id=?", receipt.id).payment_breakdown).toBeNull();
+  });
+});

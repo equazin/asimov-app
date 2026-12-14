@@ -18,6 +18,12 @@
 @media print {
   @page { size: A4; margin: 12mm 12mm 14mm; }
   html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+  /*
+   * Las ventanas usan `color-scheme: dark` en :root. Al exportar a PDF, Chromium
+   * pinta los márgenes de la hoja con el color de lienzo del esquema, y el
+   * comprobante salía con un marco negro. En impresión el lienzo es siempre claro.
+   */
+  :root { color-scheme: light !important; background: #fff !important; }
   /* Ocultar todo el chrome de la app… */
   body > *:not(#print-area) { display: none !important; }
   /* …y mostrar sólo el comprobante. */
@@ -64,6 +70,7 @@
   #print-area.cbt .items thead th { border-bottom-color: #000 !important; }
   #print-area.cbt .items tbody td { border-bottom-color: #d7d7d7 !important; }
   #print-area.cbt .totals tr.grand td { border-top-color: #000 !important; }
+  #print-area.cbt .rc-sign div { border-top-color: #000 !important; }
 }
 
 /* Contenedor del comprobante (también usable en preview en pantalla). */
@@ -267,6 +274,14 @@
 .cbt .document-summary .afip-status { opacity: .7; margin-top: 2px; }
 .cbt .document-summary .totals { margin: 0; width: 100%; }
 .cbt .document-summary .totals table { width: 100%; min-width: 0; }
+
+/* ---------- Recibo: leyenda, secciones y firma ---------- */
+.cbt .rc-statement { margin: 14px 20px 6px; font-size: 11.5px; line-height: 1.6; }
+.cbt .rc-statement b { font-weight: 700; }
+.cbt .rc-section { margin: 14px 20px 0; font-size: 9px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.cbt .rc-section + .items { margin-top: 4px; }
+.cbt .rc-sign { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; margin: 46px 60px 6px; }
+.cbt .rc-sign div { border-top: 1px solid var(--ink); padding-top: 4px; text-align: center; font-size: 9px; color: var(--muted); }
 
 /* ---------- Observaciones / pie ---------- */
 .cbt .notes { margin: 6px 20px; font-size: 10px; color: var(--muted); min-height: 18px; }

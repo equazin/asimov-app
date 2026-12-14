@@ -369,6 +369,29 @@ export interface ReceiptForm {
   concepto?: string;
   totalCobrado?: number | string;
   facturas?: Array<{ invoiceId?: string; nroFact?: string; importe?: number | string; saldo?: number | string; cobrado?: number | string }>;
+  cobro?: {
+    efectivo?: number | string; transferencia?: number | string; cheque?: number | string;
+    tarjeta?: number | string; otros?: number | string;
+    cheques?: Array<{ banco?: string; nro?: string; fecha?: string; importe?: number | string; tipo?: string }>;
+  } | null;
+}
+
+interface ReceiptPayment { metodo: string; importe: number; banco?: string; referencia?: string; fecha?: string; tipo?: string }
+
+/** Desglose de medios de cobro del recibo: un renglón por medio y uno por cada cheque. */
+function receiptPayments(cobro: ReceiptForm["cobro"]): ReceiptPayment[] {
+  if (!cobro) return [];
+  const out: ReceiptPayment[] = [];
+  for (const metodo of ["efectivo", "transferencia", "tarjeta", "otros"] as const) {
+    const importe = num(cobro[metodo]);
+    if (importe > 0) out.push({ metodo, importe });
+  }
+  const cheques = (Array.isArray(cobro.cheques) ? cobro.cheques : []).filter((c) => num(c.importe) > 0);
+  for (const c of cheques) {
+    out.push({ metodo: "cheque", importe: num(c.importe), banco: str(c.banco), referencia: str(c.nro), fecha: str(c.fecha), tipo: str(c.tipo) });
+  }
+  if (!cheques.length && num(cobro.cheque) > 0) out.push({ metodo: "cheque", importe: num(cobro.cheque) });
+  return out;
 }
 
 export function persistReceipt(form: ReceiptForm): PersistResult {
@@ -379,6 +402,7 @@ export function persistReceipt(form: ReceiptForm): PersistResult {
   const estado = str(form.estado) || "emitido";
   const cancelled = /anul|cancel/i.test(estado);
   const total = num(form.totalCobrado);
+  const payments = receiptPayments(form.cobro);
   const cashAccountId = defaultCashAccountId();
   let number = str(form.nroRec);
   let cashMoved = 0;
@@ -386,9 +410,10 @@ export function persistReceipt(form: ReceiptForm): PersistResult {
   const tx = db.transaction(() => {
     if (!number) number = formatDocNumber("REC", nextSequence("receipt"));
     dbRun(
-      `INSERT OR REPLACE INTO receipts (id,number,client_id,client_name,date,status,total,payment_method,notes,created_at)
-       VALUES (?,?,?,?,?,?,?,?,?,COALESCE((SELECT created_at FROM receipts WHERE id=?),datetime('now')))`,
-      [id, number, str(form.cliente?.id) || null, str(form.clienteNombre), date, estado, total, "varios", str(form.concepto), id],
+      `INSERT OR REPLACE INTO receipts (id,number,client_id,client_name,date,status,total,payment_method,payment_breakdown,notes,created_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,COALESCE((SELECT created_at FROM receipts WHERE id=?),datetime('now')))`,
+      [id, number, str(form.cliente?.id) || null, str(form.clienteNombre), date, estado, total, "varios",
+       payments.length ? JSON.stringify(payments) : null, str(form.concepto), id],
     );
     reverseCashFor("receipt", id);
     dbRun("DELETE FROM receipt_items WHERE receipt_id = ?", [id]);

@@ -2701,7 +2701,20 @@
         data = { number: r.number, date: fmtDate(r.date), party: { name: r.client_name || "" }, transporte: "", notes: r.notes || "", items: mapPrintItems(r.items) };
       } else if (type === "recibo") {
         const rc = await api.receipts.get(id);
-        data = { number: rc.number, date: fmtDate(rc.date), total: rc.total, party: { name: rc.client_name || "" }, notes: rc.notes || "", items: [] };
+        let payments = [];
+        try { payments = rc.payment_breakdown ? JSON.parse(rc.payment_breakdown) : []; } catch (_) { payments = []; }
+        const invoices = [];
+        for (const it of (rc.items || [])) {
+          let date = "";
+          if (it.invoice_id) { try { const inv = await api.invoices.get(it.invoice_id); if (inv) date = inv.date || ""; } catch (_) {} }
+          invoices.push({ number: it.invoice_number || "", date: date, original: Number(it.original_amount) || 0, paid: Number(it.paid_amount) || 0 });
+        }
+        data = {
+          number: rc.number, date: fmtDate(rc.date), total: rc.total,
+          party: { name: rc.client_name || "", cuit: "", iva: "", address: "" },
+          notes: rc.notes || "", invoices: invoices, payments: Array.isArray(payments) ? payments : [],
+        };
+        if (rc.client_id) { try { const c = await api.clients.get(rc.client_id); if (c) { data.party.cuit = c.cuit || ""; data.party.iva = c.fiscal_type || ""; data.party.address = c.address || ""; } } catch (_) {} }
       } else if (type === "comision") {
         const cn = await api.commissionNotes.get(id);
         data = {

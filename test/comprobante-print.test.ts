@@ -392,3 +392,45 @@ describe("salida del comprobante: impresora o PDF", () => {
     }
   });
 });
+
+describe("recibo: detalle de lo cobrado", () => {
+  function renderRecibo(data: Record<string, unknown>) {
+    const area = { className: "", innerHTML: "" };
+    const window: Record<string, unknown> = {};
+    runInNewContext(js, { window, document: { getElementById: () => area }, Intl, Number, String, Math, isFinite, setTimeout });
+    (window.renderComprobante as (type: string, data: unknown) => void)("recibo", data);
+    return { area, window };
+  }
+  const data = {
+    number: "REC-1", date: "10/12/2026", total: 1500.5,
+    party: { name: "TRANSCLOR S A", cuit: "30-63769533-5" },
+    invoices: [{ number: "A 0002-00000001", date: "2026-12-01", original: 2000, paid: 1500.5 }],
+    payments: [
+      { metodo: "transferencia", importe: 1000 },
+      { metodo: "cheque", importe: 500.5, banco: "Banco Nación", referencia: "123", tipo: "Diferido", fecha: "2027-01-15" },
+    ],
+  };
+
+  it("imprime el importe en letras, los comprobantes cancelados y los medios de pago", () => {
+    const html = renderRecibo(data).area.innerHTML;
+    expect(html).toContain("Pesos mil quinientos con 50/100");
+    expect(html).toContain("CUIT:</span> 30-63769533-5");
+    expect(html).toMatch(/Comprobantes cancelados[\s\S]*A 0002-00000001[\s\S]*01\/12\/2026/);
+    expect(html).toMatch(/Forma de pago[\s\S]*Transferencia bancaria[\s\S]*Banco Nación · Nº 123 · Diferido · Vto\. 15\/01\/2027/);
+    expect(html).toMatch(/TOTAL RECIBIDO[\s\S]*class="rc-sign"[\s\S]*class="foot"/);
+  });
+
+  it("escribe los importes en letras como en un recibo argentino", () => {
+    const enLetras = renderRecibo(data).window.importeEnLetras as (n: number) => string;
+    expect(enLetras(21)).toBe("Pesos veintiuno con 00/100");
+    expect(enLetras(21000)).toBe("Pesos veintiún mil con 00/100");
+    expect(enLetras(2000000)).toBe("Dos millones de pesos con 00/100");
+    expect(enLetras(247940186.58)).toBe(
+      "Pesos doscientos cuarenta y siete millones novecientos cuarenta mil ciento ochenta y seis con 58/100",
+    );
+  });
+
+  it("el lienzo de impresión es claro aunque la ventana use el tema oscuro", () => {
+    expect(css).toContain(":root { color-scheme: light !important; background: #fff !important; }");
+  });
+});
