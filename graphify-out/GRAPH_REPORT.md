@@ -1,16 +1,16 @@
-# Graph Report - Asimov ERP  (2026-11-05)
+# Graph Report - Asimov ERP  (2026-12-04)
 
 ## Corpus Check
-- 268 files · ~397,660 words
+- 271 files · ~402,815 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2452 nodes · 5185 edges · 160 communities (120 shown, 40 thin omitted)
-- Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 22 edges (avg confidence: 0.57)
+- 2492 nodes · 5279 edges · 165 communities (125 shown, 40 thin omitted)
+- Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 24 edges (avg confidence: 0.56)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `ea400aa9`
+- Built from commit: `e7f62607`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -117,11 +117,13 @@
 - domain.ts
 - api-client.ts
 - afip.test.ts
+- afip.ts
 - stock.module.ts
 - Fases
 - AFIP / ARCA — Facturación electrónica: estado y plan de fases
 - Plan de fases
 - 7. Usabilidad y navegabilidad — plan de fases 🟢
+- auth.module.ts
 - Fase 6 — Billing, QA y Lanzamiento 🔧 EN PROGRESO
 - PENDIENTES.md
 - Global Constraints
@@ -152,6 +154,7 @@
 - dbAll
 - menu.ts
 - new-quote-client-ui.test.ts
+- enqueueChange
 - sequences.controller.ts
 - Global Constraints
 - purchase-document-flow-ui.test.ts
@@ -159,6 +162,8 @@
 - new-purchase-receipt-preload.ts
 - auth.module.ts
 - air-pdf.ts
+- isCloudConnected
+- api-client.test.ts
 - Global Constraints
 - migration.sql
 - Política interna de versiones y releases
@@ -169,13 +174,13 @@
 - stock-adjustments-ui.test.ts
 
 ## God Nodes (most connected - your core abstractions)
-1. `dbRun()` - 108 edges
+1. `dbRun()` - 110 edges
 2. `dbGet()` - 89 edges
-3. `dbAll()` - 82 edges
+3. `dbAll()` - 84 edges
 4. `getDb()` - 64 edges
 5. `RequestUser` - 61 edges
 6. `CurrentUser` - 59 edges
-7. `registerIpcHandlers()` - 48 edges
+7. `registerIpcHandlers()` - 49 edges
 8. `PrismaService` - 48 edges
 9. `enqueueChange()` - 35 edges
 10. `isCloudConnected()` - 28 edges
@@ -189,33 +194,33 @@
   test/crm.test.ts → src/db.ts
 - `seedClient()` --calls--> `getDb()`  [EXTRACTED]
   test/crm.test.ts → src/db.ts
-- `count()` --calls--> `getDb()`  [EXTRACTED]
-  test/document-sync.test.ts → src/db.ts
+- `queueRow()` --calls--> `getDb()`  [EXTRACTED]
+  test/sync.test.ts → src/db.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (160 total, 40 thin omitted)
+## Communities (165 total, 40 thin omitted)
 
 ### Community 0 - "documents.ts"
 Cohesion: 0.10
-Nodes (68): dbRun(), formatDocNumber(), getDb(), nextSequence(), DocumentSource, annulDocument(), AnnulEffect, ANNULLABLE (+60 more)
+Nodes (61): formatDocNumber(), nextSequence(), DocumentSource, AnnulEffect, ANNULLABLE, AnnulResult, applyCashDelta(), applyStockDelta() (+53 more)
 
 ### Community 1 - "ipc.ts"
-Cohesion: 0.10
-Nodes (40): applyIntegrationConfig(), applyRemoteChange(), backoffMinutes(), cloudPayload(), emitSyncApplied(), entityToApiPath(), getPendingChanges(), isCloudAvailabilityStatus() (+32 more)
+Cohesion: 0.09
+Nodes (41): DocEnvelope, applyIntegrationConfig(), applyKitSet(), applyRemoteChange(), backoffMinutes(), cloudPayload(), entityToApiPath(), getPendingChanges() (+33 more)
 
 ### Community 2 - "page.tsx"
 Cohesion: 0.07
 Nodes (58): actionOptions, actionVariant, AuditEntry, AuditPage(), DashboardLayout(), DashboardData, DashboardPage(), SubscriptionRow (+50 more)
 
 ### Community 3 - "sync.ts"
-Cohesion: 0.07
-Nodes (66): SessionUser, Activity, ActivityType, ClientCrmSummary, completeTask(), CrmAccountListItem, CrmAccountWorkspace, deleteActivity() (+58 more)
+Cohesion: 0.13
+Nodes (42): Activity, ActivityType, ClientCrmSummary, completeTask(), CrmAccountListItem, CrmAccountWorkspace, deleteActivity(), deleteOpportunity() (+34 more)
 
 ### Community 4 - "main.ts"
 Cohesion: 0.06
-Nodes (43): getWindowBounds(), setWindowBounds(), APP_ICON_FILE, CLIENT_SELECTION_FILE, completeLogin(), createClientSelectionWindow(), createLoginWindow(), createMainWindow() (+35 more)
+Nodes (46): getWindowBounds(), setWindowBounds(), getPricingUsdRate(), APP_ICON_FILE, CLIENT_SELECTION_FILE, completeLogin(), createClientSelectionWindow(), createLoginWindow() (+38 more)
 
 ### Community 5 - "api.ts"
 Cohesion: 0.16
@@ -227,7 +232,7 @@ Nodes (23): dependencies, @asimov/shared, bcryptjs, class-transformer, class-val
 
 ### Community 7 - "BillingService"
 Cohesion: 0.07
-Nodes (21): Cron, BillingController, ApiBearerAuth, ApiTags, Body, Controller, Get, Param (+13 more)
+Nodes (19): Cron, BillingController, ApiBearerAuth, ApiTags, Body, Controller, Get, Param (+11 more)
 
 ### Community 8 - "Fases"
 Cohesion: 0.20
@@ -251,11 +256,11 @@ Nodes (20): createNewArticleWindowStandalone(), createNewClientWindowStandalone(
 
 ### Community 13 - "afip.service.ts"
 Cohesion: 0.07
-Nodes (54): certNotAfter(), decryptSecret(), encryptSecret(), isEncrypted(), loadEncKey(), signTRA(), AFIP_IVA_CODES, AfipAlicIva (+46 more)
+Nodes (52): certNotAfter(), decryptSecret(), encryptSecret(), isEncrypted(), loadEncKey(), signTRA(), AFIP_IVA_CODES, AfipAlicIva (+44 more)
 
 ### Community 14 - "TenantController"
-Cohesion: 0.33
-Nodes (7): readCachedTa(), setConfigValue(), taKey(), writeCachedTa(), decryptSecret(), encryptSecret(), isEncrypted()
+Cohesion: 0.17
+Nodes (23): SessionUser, ShellBackground, computeArsPrice(), DOLAR_CASAS, DolarRate, fetchDolarRates(), getLatestRates(), getRateHistory() (+15 more)
 
 ### Community 15 - "dependencies"
 Cohesion: 0.06
@@ -263,27 +268,27 @@ Nodes (30): dependencies, @asimov/shared, date-fns, expo, expo-camera, expo-loca
 
 ### Community 16 - "CustomizationService"
 Cohesion: 0.09
-Nodes (19): CurrentUser, Public(), RequestUser, Roles(), CustomizationController, ApiBearerAuth, ApiTags, Body (+11 more)
+Nodes (15): CustomizationController, ApiBearerAuth, ApiTags, Body, Controller, Get, Param, Patch (+7 more)
 
 ### Community 17 - "package.json"
 Cohesion: 0.07
 Nodes (29): default, import, types, default, dependencies, zod, devDependencies, typescript (+21 more)
 
 ### Community 18 - "app.module.ts"
-Cohesion: 0.19
-Nodes (16): AFIP_IVA_CODES, AfipAlicIva, afipIvaCode(), buildIvaAlicuotas(), CONDICION_IVA_RECEPTOR, condicionIvaReceptorId(), getInvoiceTypeCode(), normalizeIvaCondition() (+8 more)
+Cohesion: 0.17
+Nodes (18): AFIP_IVA_CODES, AfipAlicIva, afipIvaCode(), buildIvaAlicuotas(), CONDICION_IVA_RECEPTOR, condicionIvaReceptorId(), getInvoiceTypeCode(), IVA_CONDITION_LABEL (+10 more)
 
 ### Community 19 - "wsfe.ts"
-Cohesion: 0.13
-Nodes (29): qrcode, getLastAuthorizedNumber(), requestCae(), requireCreds(), afipDate(), AfipMessage, buildFECAESolicitarEnvelope(), buildUltimoAutorizadoEnvelope() (+21 more)
+Cohesion: 0.14
+Nodes (24): afipDate(), AfipMessage, buildFECAESolicitarEnvelope(), CaeRejected, CaeResult, CaeSuccess, callWsfe(), collectErrors() (+16 more)
 
 ### Community 20 - "dependencies"
 Cohesion: 0.07
 Nodes (27): dependencies, @asimov/shared, clsx, date-fns, lucide-react, next, react, react-dom (+19 more)
 
 ### Community 21 - "ReportsController"
-Cohesion: 0.13
-Nodes (14): ReportsController, ApiBearerAuth, ApiTags, Controller, Get, Query, Res, Roles (+6 more)
+Cohesion: 0.11
+Nodes (16): ReportsController, ApiBearerAuth, ApiTags, Controller, Get, Query, Res, Roles (+8 more)
 
 ### Community 22 - "StockController"
 Cohesion: 0.12
@@ -314,20 +319,20 @@ Cohesion: 0.09
 Nodes (22): 1. Competidores — Argentina, 2. Competidores — España, 3. Contexto legal (argumento de venta), 4. Análisis de landings (qué tomamos de cada una), 5. Propuesta de planes Asimov (3 planes, por país), 6. FAQ definidas según el research, Argentina (ARS/mes + IVA), Asimov ERP — Research de mercado y precios (+14 more)
 
 ### Community 29 - "RequestUser"
-Cohesion: 0.20
-Nodes (15): authenticate(), DEFAULT_ADMIN, ensureUser(), generateInitialPassword(), hashPassword(), seedDefaultAdmin(), setUserPassword(), verifyPassword() (+7 more)
+Cohesion: 0.33
+Nodes (11): authenticate(), DEFAULT_ADMIN, ensureUser(), generateInitialPassword(), hashPassword(), seedDefaultAdmin(), setUserPassword(), verifyPassword() (+3 more)
 
 ### Community 30 - "SyncService"
-Cohesion: 0.09
-Nodes (10): SyncController, ApiBearerAuth, ApiTags, Body, Controller, Get, Post, Query (+2 more)
+Cohesion: 0.07
+Nodes (16): SyncController, ApiBearerAuth, ApiTags, Body, Controller, Get, Post, Query (+8 more)
 
 ### Community 31 - "compilerOptions"
 Cohesion: 0.09
 Nodes (21): compilerOptions, declaration, emitDecoratorMetadata, esModuleInterop, experimentalDecorators, forceConsistentCasingInFileNames, lib, module (+13 more)
 
 ### Community 32 - "comprobante-print.js"
-Cohesion: 0.14
-Nodes (29): { app, BrowserWindow, ipcMain }, DIST, path, run(), band(), bandLeft(), bandRight(), caeBlock() (+21 more)
+Cohesion: 0.10
+Nodes (36): { app, BrowserWindow, ipcMain }, DIST, path, run(), applyPrintTitle(), band(), bandLeft(), bandRight() (+28 more)
 
 ### Community 33 - "compilerOptions"
 Cohesion: 0.10
@@ -350,8 +355,8 @@ Cohesion: 0.18
 Nodes (11): appIpc, copyAssets, dbIpc, ipc, main, optionalSource(), preload, shell (+3 more)
 
 ### Community 38 - "sequences.controller.ts"
-Cohesion: 0.08
-Nodes (24): Global, AppModule, Module, HealthController, Controller, Get, Public, PrismaModule (+16 more)
+Cohesion: 0.09
+Nodes (22): Global, AppModule, Module, PrismaModule, Module, bootstrap(), AfipModule, Module (+14 more)
 
 ### Community 39 - "Asimov — Manual de marca"
 Cohesion: 0.12
@@ -450,8 +455,8 @@ Cohesion: 0.50
 Nodes (3): api, AsimovNewArticleApi, EditPrefill
 
 ### Community 88 - "menu.ts"
-Cohesion: 0.21
-Nodes (20): addBookmark(), BookmarkEntry, DEFAULTS, DesktopConfig, getBookmarks(), getPrintPreferences(), getShell(), getShellPreferences() (+12 more)
+Cohesion: 0.20
+Nodes (22): addBookmark(), BookmarkEntry, DEFAULTS, DesktopConfig, getBookmarks(), getPrintPreferences(), getShell(), getShellPreferences() (+14 more)
 
 ### Community 94 - "getDb"
 Cohesion: 0.20
@@ -462,8 +467,8 @@ Cohesion: 0.19
 Nodes (25): "account_movements", "audit_logs", "cash_accounts", "cash_movements", "clients", "document_items", "documents", "feature_flags" (+17 more)
 
 ### Community 96 - "masters.ts"
-Cohesion: 0.24
-Nodes (11): applyDocEnvelope(), deleteDocLocal(), DOC_TABLES, DocEnvelope, DocTableMap, mergeInvoiceFiscalState(), replaceRow(), reverseCash() (+3 more)
+Cohesion: 0.19
+Nodes (17): dbRun(), applyDocEnvelope(), deleteDocLocal(), DOC_TABLES, DocTableMap, mergeInvoiceFiscalState(), replaceRow(), reverseCash() (+9 more)
 
 ### Community 97 - "db.ts"
 Cohesion: 0.15
@@ -486,12 +491,16 @@ Cohesion: 0.50
 Nodes (3): name, private, version
 
 ### Community 105 - "api-client.ts"
-Cohesion: 0.11
-Nodes (25): apiAuthorizedFetch(), apiCreateDocument(), apiFetch(), apiGetClient(), apiGetClients(), apiGetDocuments(), apiGetProduct(), apiGetProducts() (+17 more)
+Cohesion: 0.18
+Nodes (20): apiAuthorizedFetch(), apiCreateDocument(), apiFetch(), apiGetClient(), apiGetClients(), apiGetDocuments(), apiGetProduct(), apiGetProducts() (+12 more)
 
 ### Community 106 - "afip.test.ts"
-Cohesion: 0.18
-Nodes (17): certificateMatchesPrivateKey(), certNotAfter(), isValidCertPem(), isValidKeyPem(), signTRA(), AfipUnavailableError, getValidTA(), buildLoginCmsEnvelope() (+9 more)
+Cohesion: 0.20
+Nodes (14): certificateMatchesPrivateKey(), certNotAfter(), isValidCertPem(), isValidKeyPem(), signTRA(), AfipUnavailableError, buildLoginCmsEnvelope(), callLoginCms() (+6 more)
+
+### Community 107 - "afip.ts"
+Cohesion: 0.24
+Nodes (16): qrcode, isAfipUnavailable(), receptorDocType(), AfipQrData, buildAfipQrUrl(), authorizeStoredInvoice(), buildStoredInvoiceQr(), CaeRequestInput (+8 more)
 
 ### Community 108 - "stock.module.ts"
 Cohesion: 0.22
@@ -512,6 +521,10 @@ Nodes (7): Fase 1 — WSAA real (autenticación) ✅ *hecha (commit 5417e43)*, F
 ### Community 113 - "7. Usabilidad y navegabilidad — plan de fases 🟢"
 Cohesion: 0.29
 Nodes (7): 7. Usabilidad y navegabilidad — plan de fases 🟢, Fase A — Tablas del shell (alto impacto, bajo esfuerzo) 🎯, Fase B — Búsqueda y navegación global, Fase C — Trazabilidad visible y drill-down, Fase D — Flujos de documentos, Fase E — Apartados nuevos, Fase F — Deuda multi-PC de v4.8.0
+
+### Community 114 - "auth.module.ts"
+Cohesion: 0.12
+Nodes (8): JwtAuthGuard, Injectable, RolesGuard, Injectable, AuthModule, Module, JwtStrategy, Injectable
 
 ### Community 115 - "Fase 6 — Billing, QA y Lanzamiento 🔧 EN PROGRESO"
 Cohesion: 0.29
@@ -538,8 +551,8 @@ Cohesion: 0.26
 Nodes (10): buildGetPersonaEnvelope(), callPadron(), collectImpuestos(), escapeXml(), findDeep(), PADRON_URLS, PadronPersona, parsePersonaResponse() (+2 more)
 
 ### Community 121 - "dbGet"
-Cohesion: 0.23
-Nodes (12): computeBuildableStock(), explodeKitComponents(), getKitComponents(), getKitInfo(), KitComponent, KitComponentInput, KitInfo, setKitComponents() (+4 more)
+Cohesion: 0.27
+Nodes (11): computeBuildableStock(), explodeKitComponents(), getKitComponents(), getKitInfo(), KitComponent, KitComponentInput, KitInfo, setKitComponents() (+3 more)
 
 ### Community 123 - "ApiOperation"
 Cohesion: 0.07
@@ -547,11 +560,11 @@ Nodes (25): Headers, HttpCode, AuthController, ApiOperation, ApiTags, Body, Cont
 
 ### Community 124 - "auth.module.ts"
 Cohesion: 0.16
-Nodes (28): isAfipUnavailable(), AfipQrData, buildAfipQrUrl(), AfipConfig, AfipDiagnostics, AfipEnv, authorizeStoredInvoice(), buildStoredInvoiceQr() (+20 more)
+Nodes (26): AfipConfig, AfipDiagnostics, AfipEnv, CaeSuccessDto, consultarPadron(), DiagStatus, DiagStep, errMsg() (+18 more)
 
 ### Community 125 - "libro-iva.ts"
-Cohesion: 0.32
-Nodes (12): receptorDocType(), AlicuotaRecordInput, buildAlicuotaRecord(), buildCbteRecord(), buildLibroIvaVentas(), CbteRecordInput, fmtFecha(), fmtImporte() (+4 more)
+Cohesion: 0.35
+Nodes (11): AlicuotaRecordInput, buildAlicuotaRecord(), buildCbteRecord(), buildLibroIvaVentas(), CbteRecordInput, fmtFecha(), fmtImporte(), fmtNum() (+3 more)
 
 ### Community 126 - "Global Constraints"
 Cohesion: 0.33
@@ -559,7 +572,7 @@ Nodes (5): Cierre inferior para todos los comprobantes - Plan de implementación
 
 ### Community 127 - "dbAll"
 Cohesion: 0.19
-Nodes (16): AirComponentRef, AirProductRow, refreshAirKitProxy(), refreshAllAirKitProxies(), resolveKitComponentArticle(), syncProxyStock(), upsertArticle(), ArticleForm (+8 more)
+Nodes (17): AirComponentRef, AirProductRow, refreshAirKitProxy(), refreshAllAirKitProxies(), resolveKitComponentArticle(), syncProxyStock(), upsertArticle(), upsertClient() (+9 more)
 
 ### Community 128 - "shell-invoice-fiscal-status.test.ts"
 Cohesion: 0.33
@@ -574,8 +587,8 @@ Cohesion: 0.50
 Nodes (3): invoiceHtml, pickerSource, productSelectionHtml
 
 ### Community 133 - "auth.module.ts"
-Cohesion: 0.11
-Nodes (39): registerWhatsappIpc(), authHeader(), enqueueWhatsappConfigCloudSync(), getConversationRemote(), getMessagesRemote(), getWhatsappConfig(), isWhatsappEnabled(), listChatsRemote() (+31 more)
+Cohesion: 0.06
+Nodes (62): cache, callMcpTool(), DatokAlertas, DatokAutoridad, DatokConfig, DatokDomicilio, DatokFichaEmpresa, DatokSocio (+54 more)
 
 ### Community 134 - "Pedidos y cotizaciones con kits, margen y dólar oficial Implementation Plan"
 Cohesion: 0.29
@@ -590,12 +603,12 @@ Cohesion: 0.29
 Nodes (6): Conversión USD y ajustes fiscales Implementation Plan, Global Constraints, Task 1: Conversión fiscal confiable, Task 2: Mostrar correctamente USD→ARS en el formulario, Task 3: Acciones de nota de crédito y débito asociadas, Task 4: Revisión y release
 
 ### Community 139 - "auth.module.ts"
-Cohesion: 0.17
-Nodes (16): getAccessToken(), isCloudConnected(), closeDb(), DashboardKpis, ensureCrmIndexes(), getSequenceLocalLast(), getSequenceRefillNames(), initDb() (+8 more)
+Cohesion: 0.20
+Nodes (17): closeDb(), DashboardKpis, ensureCrmIndexes(), getDb(), initDb(), migrateCrmSchema(), migrateCrmUnification(), migrateInvoiceNumberUniqueness() (+9 more)
 
 ### Community 140 - "sync-bootstrap.ts"
-Cohesion: 0.11
-Nodes (43): apiLogin(), apiTestConnection(), setApiBaseUrl(), dbGet(), buildDocEnvelope(), registerCloudIpcHandlers(), BootstrapEnqueueResult, BootstrapState (+35 more)
+Cohesion: 0.19
+Nodes (21): apiLogin(), apiTestConnection(), setApiBaseUrl(), registerCloudIpcHandlers(), inspectDeviceIntegrationStatus(), getLastSyncTimestamp(), getParkedCount(), getPendingCount() (+13 more)
 
 ### Community 141 - "Global Constraints"
 Cohesion: 0.33
@@ -606,12 +619,16 @@ Cohesion: 0.12
 Nodes (62): accountById(), activityById(), applyPermissions(), bindRootEvents(), canWrite(), clientOptions(), closeParentDialog(), completeTask() (+54 more)
 
 ### Community 143 - "dbAll"
-Cohesion: 0.14
-Nodes (33): enqueueAirConfigCloudSync(), resetAirAuthCache(), dbAll(), getDashboardKpis(), upsertClient(), upsertSupplier(), applySourceLink(), ClientInvoiceToCollect (+25 more)
+Cohesion: 0.17
+Nodes (29): enqueueAirConfigCloudSync(), resetAirAuthCache(), dbAll(), getDashboardKpis(), applySourceLink(), ClientInvoiceToCollect, DOC_TABLES, getLinksFor() (+21 more)
 
 ### Community 144 - "menu.ts"
+Cohesion: 0.28
+Nodes (15): bookmarkMenuItems(), broadcast(), buildAppMenu(), chooseBackgroundImage(), currentPath(), currentTitle(), focusedContents(), focusedWindow() (+7 more)
+
+### Community 146 - "enqueueChange"
 Cohesion: 0.25
-Nodes (16): ShellBackground, bookmarkMenuItems(), broadcast(), buildAppMenu(), chooseBackgroundImage(), currentPath(), currentTitle(), focusedContents() (+8 more)
+Nodes (15): BootstrapEnqueueResult, BootstrapState, count(), DeviceIntegrationStatus, DOCUMENT_TABLES, enqueueAirCatalog(), enqueueDocuments(), enqueueIntegrationSettings() (+7 more)
 
 ### Community 147 - "sequences.controller.ts"
 Cohesion: 0.15
@@ -622,16 +639,24 @@ Cohesion: 0.29
 Nodes (6): Flujo de compras: remitos y facturas Implementation Plan, Global Constraints, Task 1: Vínculos y consultas del flujo de compras, Task 2: Selectores en factura y remito de compra, Task 3: Navegación y terminología de compras, Task 4: Revisión y entrega
 
 ### Community 150 - "AfipController"
-Cohesion: 0.21
-Nodes (9): AfipController, ApiBearerAuth, ApiTags, Body, Controller, Get, Param, Post (+1 more)
+Cohesion: 0.16
+Nodes (14): CurrentUser, Public(), RequestUser, Roles(), AfipController, ApiBearerAuth, ApiTags, Body (+6 more)
 
 ### Community 152 - "auth.module.ts"
-Cohesion: 0.05
-Nodes (27): JwtAuthGuard, Injectable, PlanLimitGuard, Injectable, RolesGuard, Injectable, TenantStatusGuard, Injectable (+19 more)
+Cohesion: 0.08
+Nodes (16): PlanLimitGuard, Injectable, TenantStatusGuard, Injectable, HealthController, Controller, Get, Public (+8 more)
 
 ### Community 153 - "air-pdf.ts"
-Cohesion: 0.08
-Nodes (48): dependencies, better-sqlite3, electron-store, electron-updater, fast-xml-parser, node-forge, pdf-parse, AirLocalConfig (+40 more)
+Cohesion: 0.07
+Nodes (49): dependencies, better-sqlite3, electron-store, electron-updater, fast-xml-parser, node-forge, pdf-parse, AirLocalConfig (+41 more)
+
+### Community 154 - "isCloudConnected"
+Cohesion: 0.27
+Nodes (12): getAccessToken(), getApiBaseUrl(), isCloudConnected(), getSequenceLocalLast(), getSequenceRefillNames(), storeSequenceBlock(), ensureSequenceBlocks(), emitSyncApplied() (+4 more)
+
+### Community 155 - "api-client.test.ts"
+Cohesion: 0.22
+Nodes (4): CloudSessionExpiredError, fetchMock, storeData, user
 
 ### Community 156 - "Global Constraints"
 Cohesion: 0.29
@@ -646,24 +671,24 @@ Cohesion: 0.50
 Nodes (3): Ejemplos, Política interna de versiones y releases, Regla obligatoria de incremento
 
 ## Knowledge Gaps
-- **895 isolated node(s):** `name`, `productName`, `version`, `description`, `type` (+890 more)
+- **904 isolated node(s):** `name`, `productName`, `version`, `description`, `type` (+899 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **40 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `response()` connect `AuthService` to `api-client.ts`?**
-  _High betweenness centrality (0.025) - this node is a cross-community bridge._
-- **Why does `dbGet()` connect `sync-bootstrap.ts` to `documents.ts`, `masters.ts`, `dbGet`, `sync.ts`, `main.ts`, `ipc.ts`, `auth.module.ts`, `afip.test.ts`, `auth.module.ts`, `PrismaService`, `TenantController`, `dbAll`, `app.module.ts`, `air-pdf.ts`, `auth.module.ts`, `RequestUser`, `dbAll`?**
-  _High betweenness centrality (0.013) - this node is a cross-community bridge._
-- **Why does `isCloudConnected()` connect `auth.module.ts` to `documents.ts`, `ipc.ts`, `sync.ts`, `api-client.ts`, `sync-bootstrap.ts`, `dbAll`, `dbGet`, `auth.module.ts`, `dbAll`?**
-  _High betweenness centrality (0.010) - this node is a cross-community bridge._
+- **Why does `response()` connect `AuthService` to `api-client.test.ts`?**
+  _High betweenness centrality (0.029) - this node is a cross-community bridge._
+- **Why does `dbGet()` connect `RequestUser` to `documents.ts`, `ipc.ts`, `sync.ts`, `main.ts`, `auth.module.ts`, `auth.module.ts`, `PrismaService`, `sync-bootstrap.ts`, `TenantController`, `dbAll`, `app.module.ts`, `enqueueChange`, `air-pdf.ts`, `masters.ts`, `afip.test.ts`, `afip.ts`, `dbGet`, `auth.module.ts`, `dbAll`?**
+  _High betweenness centrality (0.016) - this node is a cross-community bridge._
+- **Why does `dbRun()` connect `masters.ts` to `documents.ts`, `dbGet`, `ipc.ts`, `sync.ts`, `auth.module.ts`, `afip.test.ts`, `afip.ts`, `auth.module.ts`, `sync-bootstrap.ts`, `TenantController`, `dbAll`, `enqueueChange`, `libro-iva.ts`, `air-pdf.ts`, `isCloudConnected`, `auth.module.ts`, `RequestUser`, `dbAll`?**
+  _High betweenness centrality (0.014) - this node is a cross-community bridge._
 - **What connects `name`, `productName`, `version` to the rest of the system?**
-  _896 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _905 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `documents.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.10261569416498995 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.09623015873015874 - nodes in this community are weakly interconnected._
 - **Should `ipc.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.0951219512195122 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.09291521486643438 - nodes in this community are weakly interconnected._
 - **Should `page.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.06518987341772152 - nodes in this community are weakly interconnected._

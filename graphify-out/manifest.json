@@ -15,8 +15,8 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1793887089.8580341,
-    "ast_hash": "b1517e94b571789b0036c74185bbdc4a",
+    "mtime": 1796414661.1353557,
+    "ast_hash": "2404f11287d6f4cf0ba322d7a16d067f",
     "semantic_hash": ""
   },
   "scripts/apply-brand-theme.js": {
@@ -70,8 +70,8 @@
     "semantic_hash": ""
   },
   "src/comprobante-print.js": {
-    "mtime": 1793887086.565503,
-    "ast_hash": "24e931d50cc06eb1121639e006276c26",
+    "mtime": 1796414639.1874452,
+    "ast_hash": "ece38f9bf6408e30f24af754a7258756",
     "semantic_hash": ""
   },
   "src/config.ts": {
@@ -100,8 +100,8 @@
     "semantic_hash": ""
   },
   "src/ipc.ts": {
-    "mtime": 1784637951.497208,
-    "ast_hash": "e9eb08afa22190b82b440d738feb2793",
+    "mtime": 1796132846.006734,
+    "ast_hash": "60a6d3cba8baaf422157e7b361a85bef",
     "semantic_hash": ""
   },
   "src/login-preload.ts": {
@@ -110,8 +110,8 @@
     "semantic_hash": ""
   },
   "src/main.ts": {
-    "mtime": 1792092982.1084826,
-    "ast_hash": "4beee7eca8de2e4f49734f3d90a17a1c",
+    "mtime": 1793889223.7554495,
+    "ast_hash": "1eb251ec4dbc0764fa40fd8ec04b5901",
     "semantic_hash": ""
   },
   "src/masters.ts": {
@@ -130,13 +130,13 @@
     "semantic_hash": ""
   },
   "src/new-client-preload.ts": {
-    "mtime": 1783525479.7327313,
-    "ast_hash": "98a3fd9966783553e679095ccb4b3e3b",
+    "mtime": 1796132856.5863366,
+    "ast_hash": "1e2c7d853b9906954b5d86010c4c06ac",
     "semantic_hash": ""
   },
   "src/new-delivery-note-preload.ts": {
-    "mtime": 1784311423.0781136,
-    "ast_hash": "eb29852d4a278d18ba0dddd5e0ff6f4c",
+    "mtime": 1796414589.0313926,
+    "ast_hash": "cbbb605b77eab8d8a509de5411c34fb8",
     "semantic_hash": ""
   },
   "src/new-goods-receipt-preload.ts": {
@@ -145,8 +145,8 @@
     "semantic_hash": ""
   },
   "src/new-invoice-preload.ts": {
-    "mtime": 1784046840.9419172,
-    "ast_hash": "ca0204a4ced99a20d1f76da7f2415d3d",
+    "mtime": 1796414589.0262518,
+    "ast_hash": "79c51825ea669eab6c01277251f2fc1d",
     "semantic_hash": ""
   },
   "src/new-payment-order-preload.ts": {
@@ -165,18 +165,18 @@
     "semantic_hash": ""
   },
   "src/new-quote-preload.ts": {
-    "mtime": 1784052305.4260552,
-    "ast_hash": "775a4d5d8cfcf5a33e3b6bf3946cce1d",
+    "mtime": 1796414589.0313926,
+    "ast_hash": "61a96790384ebb08bce1bbb1b0d78aa5",
     "semantic_hash": ""
   },
   "src/new-receipt-preload.ts": {
-    "mtime": 1784245363.6687944,
-    "ast_hash": "4cea6384126c121e4d0302c882c6b041",
+    "mtime": 1796414589.0313926,
+    "ast_hash": "af85d308c8321c31f76f147797fccd4c",
     "semantic_hash": ""
   },
   "src/new-sale-order-preload.ts": {
-    "mtime": 1784052305.4250598,
-    "ast_hash": "916c82a946ee7c9106b7777e7172183c",
+    "mtime": 1796414589.0313926,
+    "ast_hash": "2d695aae49e2b20b64b1ea482c3435e0",
     "semantic_hash": ""
   },
   "src/new-supplier-preload.ts": {
@@ -185,8 +185,8 @@
     "semantic_hash": ""
   },
   "src/preload.ts": {
-    "mtime": 1784312782.9026024,
-    "ast_hash": "4f450b70a09fd814ef81a6d3213303e1",
+    "mtime": 1796414589.0262518,
+    "ast_hash": "e2fa01d06277ffa27127e65eccee66e0",
     "semantic_hash": ""
   },
   "src/product-selection-preload.ts": {
@@ -1075,8 +1075,8 @@
     "semantic_hash": ""
   },
   "src/new-client.html": {
-    "mtime": 1792092982.111516,
-    "ast_hash": "d26a6048fe2dbbc96577eae30b099ce5",
+    "mtime": 1796132926.0162845,
+    "ast_hash": "269eee9fa31ce3ee8d41581ea46b1ad1",
     "semantic_hash": ""
   },
   "src/new-delivery-note.html": {
@@ -1090,8 +1090,8 @@
     "semantic_hash": ""
   },
   "src/new-invoice.html": {
-    "mtime": 1793887086.5665076,
-    "ast_hash": "dc5b0eedf82f16aa9a158900dcec1006",
+    "mtime": 1796414589.033393,
+    "ast_hash": "30d2418ac31e527900a1654768367a82",
     "semantic_hash": ""
   },
   "src/new-payment-order.html": {
@@ -1110,8 +1110,8 @@
     "semantic_hash": ""
   },
   "src/new-quote.html": {
-    "mtime": 1792092982.1210923,
-    "ast_hash": "dd8f3c1f806729855ec5427793ba1b27",
+    "mtime": 1796414589.033393,
+    "ast_hash": "784f228a88ee12a68cfb1d87c3045e70",
     "semantic_hash": ""
   },
   "src/new-receipt.html": {
@@ -1120,8 +1120,8 @@
     "semantic_hash": ""
   },
   "src/new-sale-order.html": {
-    "mtime": 1792092982.1230962,
-    "ast_hash": "587167336a1e5322a5c2de2945b9f5ab",
+    "mtime": 1796414589.0343926,
+    "ast_hash": "65626729c987b3afc7156b292ec81c38",
     "semantic_hash": ""
   },
   "src/new-supplier.html": {
@@ -1135,8 +1135,8 @@
     "semantic_hash": ""
   },
   "src/shell.html": {
-    "mtime": 1792092982.1280951,
-    "ast_hash": "92bbe7d1cf56738ff77ae2c46bf70dbf",
+    "mtime": 1796414589.0353925,
+    "ast_hash": "912605adc9ab895bdc80e30e30d35ad3",
     "semantic_hash": ""
   },
   "src/supplier-selection.html": {
@@ -1385,18 +1385,18 @@
     "semantic_hash": ""
   },
   "src/afip/crypto.ts": {
-    "mtime": 1784307911.192064,
-    "ast_hash": "f57efdf371fc40ee4e81c73a0af73204",
+    "mtime": 1796129709.1979854,
+    "ast_hash": "27ccab0c825b25f0e14d51facc3446e2",
     "semantic_hash": ""
   },
   "src/afip/domain.ts": {
-    "mtime": 1783633834.3058622,
-    "ast_hash": "f88ef9e14dbfb78751e7863dbcdda3cf",
+    "mtime": 1793889223.7494514,
+    "ast_hash": "0b973c71df98eca3dd35bbecd550d51f",
     "semantic_hash": ""
   },
   "src/afip/qr.ts": {
-    "mtime": 1783523070.021789,
-    "ast_hash": "d58fe0e16c5c89d647102d66137607fd",
+    "mtime": 1796129646.7226093,
+    "ast_hash": "f738e3eb8db66939b8118db7c31b1891",
     "semantic_hash": ""
   },
   "src/afip/wsaa.ts": {
@@ -1405,13 +1405,13 @@
     "semantic_hash": ""
   },
   "src/afip/wsfe.ts": {
-    "mtime": 1783633853.6634438,
-    "ast_hash": "3901e23f10c7cededb68cd634917411d",
+    "mtime": 1796129709.8388278,
+    "ast_hash": "f927520fb625adc7360391029c590692",
     "semantic_hash": ""
   },
   "test/afip.test.ts": {
-    "mtime": 1784307911.1950636,
-    "ast_hash": "db9a4ed273e2a25a51fbc094eaf53ce9",
+    "mtime": 1796129710.6038096,
+    "ast_hash": "d5d6b20143bbe4fca3859f875ea9f1b4",
     "semantic_hash": ""
   },
   "src/afip/padron.ts": {
@@ -1450,8 +1450,8 @@
     "semantic_hash": ""
   },
   "src/ipc/app.ts": {
-    "mtime": 1784071835.9210393,
-    "ast_hash": "179bf2664d49465604be460e11cfde88",
+    "mtime": 1796414618.5798512,
+    "ast_hash": "b0844d666e0d2c9c0cd6cadff363ebf6",
     "semantic_hash": ""
   },
   "src/ipc/dolar.ts": {
@@ -1480,8 +1480,8 @@
     "semantic_hash": ""
   },
   "test/comprobante-print.test.ts": {
-    "mtime": 1793887086.5675077,
-    "ast_hash": "0c8fb6166841c98523c021b886fb8fd2",
+    "mtime": 1796414639.216601,
+    "ast_hash": "fd2f87ea3c609006277201595fa8fa34",
     "semantic_hash": ""
   },
   "src/air-kit-proxy.ts": {
@@ -1852,6 +1852,21 @@
   "docs/superpowers/plans/2026-07-17-realtime-cloud-sync-recovery.md": {
     "mtime": 1784312651.257483,
     "ast_hash": "ab4042f345c7bea8e8398501a60e3475",
+    "semantic_hash": ""
+  },
+  "src/datok-service.ts": {
+    "mtime": 1796132811.1800082,
+    "ast_hash": "82bd5ed4c7183adcce5e7b5a1a886353",
+    "semantic_hash": ""
+  },
+  "src/ipc/datok.ts": {
+    "mtime": 1796132823.8569884,
+    "ast_hash": "020b549536c6f04cbd638a7e41df2b7f",
+    "semantic_hash": ""
+  },
+  "test/datok-service.test.ts": {
+    "mtime": 1796133222.3006153,
+    "ast_hash": "b2ea295fac635611d1f0cf250046a56c",
     "semantic_hash": ""
   }
 }
