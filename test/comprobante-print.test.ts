@@ -434,3 +434,24 @@ describe("recibo: detalle de lo cobrado", () => {
     expect(css).toContain(":root { color-scheme: light !important; background: #fff !important; }");
   });
 });
+
+describe("recibo: correcciones de salida", () => {
+  it("imputa el total a las facturas cuando el recibo guardado no trae lo cobrado por comprobante", () => {
+    const area = { className: "", innerHTML: "" };
+    const window: Record<string, unknown> = {};
+    runInNewContext(js, { window, document: { getElementById: () => area }, Intl, Number, String, Math, isFinite, setTimeout });
+    (window.renderComprobante as (type: string, data: unknown) => void)("recibo", {
+      number: "REC-1", total: 1500, party: { name: "Cli" },
+      invoices: [{ number: "A-1", original: 1000, paid: 0 }, { number: "A-2", original: 800, paid: 0 }],
+    });
+    const cells = area.innerHTML.replace(/ /g, " ");
+    expect(cells).toMatch(/A-1[\s\S]*?\$ 1\.000,00<\/td><td class="r">\$ 1\.000,00<\/td><td class="r">\$ 0,00/);
+    expect(cells).toMatch(/A-2[\s\S]*?\$ 800,00<\/td><td class="r">\$ 500,00<\/td><td class="r">\$ 300,00/);
+  });
+
+  it("exporta el PDF con la ventana en blanco para que los márgenes no salgan oscuros", () => {
+    const src = readFileSync(resolve(process.cwd(), "src/ipc/app.ts"), "utf8");
+    expect(src).toMatch(/setBackgroundColor\("#ffffff"\);\s*const pdf = await event\.sender\.printToPDF/);
+    expect(src).toContain("window.setBackgroundColor(previousBackground)");
+  });
+});

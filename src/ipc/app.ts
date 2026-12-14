@@ -105,13 +105,20 @@ export function registerAppIpc(deps: IpcDeps): void {
       filters: [{ name: "Documento PDF", extensions: ["pdf"] }],
     });
     if (canceled || !filePath) return { ok: false, cancelled: true };
+    // Chromium pinta los márgenes de la hoja con el color de fondo de la ventana
+    // (oscuro en Asimov), y el PDF salía con un marco negro. Se imprime con la
+    // ventana en blanco y después se restaura su color.
+    const previousBackground = window.getBackgroundColor();
     try {
+      window.setBackgroundColor("#ffffff");
       const pdf = await event.sender.printToPDF({ printBackground: true, pageSize: "A4", preferCSSPageSize: true });
       await fs.writeFile(filePath, pdf);
       shell.showItemInFolder(filePath);
       return { ok: true, filePath };
     } catch (error: unknown) {
       return { ok: false, error: error instanceof Error ? error.message : "No se pudo generar el PDF." };
+    } finally {
+      if (!window.isDestroyed()) window.setBackgroundColor(previousBackground);
     }
   });
 

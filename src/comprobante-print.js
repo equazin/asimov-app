@@ -450,9 +450,25 @@
     return parts.join(" · ");
   }
   function reciboRows(data) { return (data.invoices || []).length + (data.payments || []).length; }
+  // Recibos guardados sin el importe cobrado por factura (quedó en 0): se
+  // imputa el total recibido a los comprobantes en orden, hasta su importe.
+  function reciboInvoices(data) {
+    var invoices = data.invoices || [];
+    var total = Number(data.total) || 0;
+    var cobrado = invoices.reduce(function (acc, f) { return acc + (Number(f.paid) || 0); }, 0);
+    if (!invoices.length || cobrado > 0 || total <= 0) return invoices;
+    var resto = total;
+    return invoices.map(function (f, i) {
+      var original = Number(f.original) || 0;
+      var ultimo = i === invoices.length - 1;
+      var paid = round2(original > 0 && !ultimo ? Math.min(original, resto) : resto);
+      resto = round2(resto - paid);
+      return { number: f.number, date: f.date, original: original, paid: paid };
+    });
+  }
   function reciboBody(data) {
     var p = data.party || {};
-    var invoices = data.invoices || [];
+    var invoices = reciboInvoices(data);
     var payments = data.payments || [];
     var concepto = d(data.notes, "cancelación de los comprobantes detallados");
     var html =
