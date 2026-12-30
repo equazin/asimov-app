@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { airRequest, mapAirProduct, mapAirProducts, resetAirAuthCache, AirRateLimitError } from "../src/air";
-import { closeDb, dbRun, initDb } from "../src/db";
+import { airRequest, mapAirProduct, mapAirProducts, resetAirAuthCache, runAirSync, AirRateLimitError } from "../src/air";
+import { closeDb, dbAll, dbRun, initDb } from "../src/db";
 import { encryptSecret } from "../src/secrets";
+import { initSyncTables } from "../src/sync";
 
 function jsonResponse(body: unknown, status = 200): Response {
   return {
@@ -214,5 +215,47 @@ describe("air — transporte HTTP", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(airRequest("?q=articulos&page=3")).rejects.toThrow(/error 500/);
+  });
+});
+
+describe("air — runAirSync y la nube", () => {
+  afterEach(() => { vi.useRealTimers(); });
+
+  it("encola para la nube solo los productos que cambiaron", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    seedAirConfig();
+    initSyncTables();
+    const a = { codiart: "A1", descripcion: "Router", precio: 10.125 };
+    const b = { codiart: "B2", descripcion: "Switch", precio: 20 };
+    let catalog: unknown[] = [a, b];
+    let served = false;
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      if (String(url).includes("q=login")) return jsonResponse({ token: "tok" });
+      const page = served ? [] : catalog;
+      served = !served;
+      return jsonResponse(page);
+    }));
+    const queued = (): string[] => (dbAll(
+      "SELECT entity_id FROM sync_queue WHERE entity = 'external_catalog_product' ORDER BY id", [],
+    ) as Array<{ entity_id: string }>).map((r) => r.entity_id);
+    const run = async (): Promise<string[]> => {
+      dbRun("DELETE FROM sync_queue", []);
+      served = false;
+      vi.setSystemTime(Date.now() + 20 * 60_000);
+      const result = await runAirSync();
+      expect(result.error).toBeUndefined();
+      expect(result.itemsSynced).toBe(catalog.length);
+      return queued();
+    };
+
+    expect(await run()).toEqual(["air:A1", "air:B2"]);
+    expect(await run()).toEqual([]);
+
+    // El eco de la nube vuelve redondeado a 2 decimales: no es un cambio.
+    dbRun("UPDATE air_products SET price_usd = 10.13 WHERE air_code = 'A1'", []);
+    expect(await run()).toEqual([]);
+
+    catalog = [a, { ...b, precio: 21 }];
+    expect(await run()).toEqual(["air:B2"]);
   });
 });

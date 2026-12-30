@@ -17,7 +17,7 @@
  * reiniciando el ciclo demasiado pronto (o se está hostigando con requests de más).
  */
 
-import { dbAll, dbRun } from "./db";
+import { dbAll, dbGet, dbRun } from "./db";
 import { decryptSecret } from "./secrets";
 import { enqueueChange } from "./sync";
 import { refreshAllAirKitProxies } from "./air-kit-proxy";
@@ -433,6 +433,32 @@ export interface AirSyncResult {
   error?: string;
 }
 
+/**
+ * Indica si el producto difiere de lo ya guardado. Subir el catálogo completo en
+ * cada corrida obligaba a todas las PC a bajarlo entero y agotaba la
+ * transferencia mensual de la base cloud. Los números se comparan con la
+ * precisión de la nube, porque el eco del pull vuelve redondeado.
+ */
+function airProductChanged(p: AirProductNormalized): boolean {
+  const row = dbGet(
+    `SELECT description, part_number, brand, category, price_usd, iva_pct, stock, active
+     FROM air_products WHERE air_code = ?`,
+    [p.codiart],
+  ) as Record<string, unknown> | undefined;
+  if (!row) return true;
+  const text = (v: unknown): string => String(v ?? "");
+  const differs = (a: unknown, b: unknown, decimals: number): boolean =>
+    Math.abs(Number(a ?? 0) - Number(b ?? 0)) > 0.5 * 10 ** -decimals + 1e-9;
+  return text(row.description) !== text(p.name)
+    || text(row.part_number) !== text(p.partNumber)
+    || text(row.brand) !== text(p.rubro)
+    || text(row.category) !== text(p.categoria ?? p.grupo)
+    || differs(row.price_usd, p.price, 2)
+    || differs(row.iva_pct, p.ivaPct, 2)
+    || differs(row.stock, p.stockDisp, 3)
+    || Boolean(row.active) !== Boolean(p.active);
+}
+
 export async function runAirSync(): Promise<AirSyncResult> {
   if (!isAirEnabled()) {
     throw new Error("AIR: integración deshabilitada.");
@@ -472,6 +498,8 @@ export async function runAirSync(): Promise<AirSyncResult> {
         const rawItem = raw[i];
         const p = mapAirProduct(rawItem);
         if (!p) continue;
+        // Se compara antes de pisar la fila: solo lo que cambió viaja a la nube.
+        const changed = airProductChanged(p);
         const id = crypto.randomUUID();
         dbRun(
           `INSERT INTO air_products (id, air_code, description, part_number, brand, category, unit, price_usd, iva_pct, stock, active, raw_json, synced_at)
@@ -502,22 +530,24 @@ export async function runAirSync(): Promise<AirSyncResult> {
             now,
           ],
         );
-        enqueueChange("external_catalog_product", `air:${p.codiart}`, "update", {
-          provider: "air",
-          externalCode: p.codiart,
-          description: p.name,
-          partNumber: p.partNumber,
-          brand: p.rubro,
-          category: p.categoria ?? p.grupo,
-          unit: "un",
-          priceUsd: p.price ?? 0,
-          priceArs: 0,
-          ivaPct: p.ivaPct,
-          stock: p.stockDisp,
-          active: p.active,
-          rawJson: rawItem as Record<string, unknown>,
-          syncedAt: now,
-        });
+        if (changed) {
+          enqueueChange("external_catalog_product", `air:${p.codiart}`, "update", {
+            provider: "air",
+            externalCode: p.codiart,
+            description: p.name,
+            partNumber: p.partNumber,
+            brand: p.rubro,
+            category: p.categoria ?? p.grupo,
+            unit: "un",
+            priceUsd: p.price ?? 0,
+            priceArs: 0,
+            ivaPct: p.ivaPct,
+            stock: p.stockDisp,
+            active: p.active,
+            rawJson: rawItem as Record<string, unknown>,
+            syncedAt: now,
+          });
+        }
         itemsSynced++;
       }
       page++;
