@@ -2,7 +2,7 @@
  * IPC handlers for cloud/API connectivity and sync.
  * Separados del ipc.ts original para mantener backwards compatibility.
  */
-import { ipcMain } from 'electron';
+import { BrowserWindow, ipcMain, powerMonitor } from 'electron';
 import {
   apiLogin,
   apiLogout,
@@ -25,6 +25,7 @@ import {
   recoverLegacyGatewayErrors,
   compactPendingChanges,
   onSyncApplied,
+  setSyncInUseProbe,
   type SyncCycleEvent,
 } from './sync';
 import {
@@ -38,6 +39,9 @@ export function registerCloudIpcHandlers(
   notifyRenderer?: (channel: string, payload?: SyncCycleEvent) => void,
 ): void {
   initSyncTables();
+  // En uso = Asimov al frente y alguien tocó teclado o mouse en el último minuto.
+  setSyncInUseProbe(() =>
+    BrowserWindow.getFocusedWindow() !== null && powerMonitor.getSystemIdleTime() < 60);
   onSyncApplied((event) => notifyRenderer?.('sync:applied', event));
 
   // --- Cloud auth ---

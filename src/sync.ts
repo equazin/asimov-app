@@ -19,6 +19,12 @@ import { ensureSequenceBlocks } from './sequences';
 import { applyDocEnvelope, deleteDocLocal, type DocEnvelope } from './document-sync';
 
 const SYNC_INTERVAL_MS = 3_000;
+/** Sin nadie usando Asimov, cada cuánto se consulta la nube (cada consulta gasta transferencia). */
+const IDLE_SYNC_INTERVAL_MS = 10 * 60_000;
+/** Sin uso, con cambios por subir y la nube caída: espera entre reintentos. */
+const IDLE_OFFLINE_RETRY_MS = 60_000;
+/** Tiempo sin uso tras el cual la PC se considera inactiva. */
+const IDLE_AFTER_MS = 5 * 60_000;
 const ENQUEUE_SYNC_DELAY_MS = 250;
 /** Lotes chicos evitan que Render corte cargas masivas del catálogo AIR con HTTP 502. */
 const CLOUD_PUSH_BATCH_SIZE = 25;
@@ -27,6 +33,10 @@ const MAX_ATTEMPTS = 8;
 let syncTimer: ReturnType<typeof setInterval> | null = null;
 let scheduledSync: ReturnType<typeof setTimeout> | null = null;
 let isSyncing = false;
+let lastSyncStartedAt = 0;
+let lastInUseAt = 0;
+/** Dice si alguien está usando la app ahora. Lo define el proceso principal; por defecto, siempre en uso. */
+let inUseProbe: () => boolean = () => true;
 let rerunRequested = false;
 /** Recuerda si el último ciclo encontró la nube caída, para forzar reintento al volver. */
 let wasOffline = false;
@@ -1036,6 +1046,7 @@ export async function runSync(): Promise<{
   if (!isCloudConnected()) return { pushed: 0, pulled: 0, errors: 0 };
 
   isSyncing = true;
+  lastSyncStartedAt = Date.now();
   let online = false;
   let cycleHadErrors = false;
   try {
@@ -1080,10 +1091,29 @@ export async function runSync(): Promise<{
   }
 }
 
+export function setSyncInUseProbe(probe: () => boolean): void {
+  inUseProbe = probe;
+}
+
+/**
+ * El reloj local sigue corriendo cada 3 s (no cuesta red); lo que se espacia es
+ * la consulta a la nube. Así, al volver a usar la app se sincroniza enseguida.
+ */
+function isSyncDue(): boolean {
+  const now = Date.now();
+  if (inUseProbe()) lastInUseAt = now;
+  if (now - lastInUseAt < IDLE_AFTER_MS) return true;
+  const elapsed = now - lastSyncStartedAt;
+  if (elapsed >= IDLE_SYNC_INTERVAL_MS) return true;
+  if (getPendingChanges().length === 0) return false;
+  return !wasOffline || elapsed >= IDLE_OFFLINE_RETRY_MS;
+}
+
 export function startSyncTimer(): void {
   if (syncTimer) return;
+  lastInUseAt = Date.now();
   syncTimer = setInterval(() => {
-    runSync().catch(() => {});
+    if (isSyncDue()) runSync().catch(() => {});
   }, SYNC_INTERVAL_MS);
 }
 

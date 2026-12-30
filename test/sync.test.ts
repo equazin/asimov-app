@@ -49,6 +49,8 @@ import {
   getLastSyncTimestamp,
   onSyncApplied,
   runSync,
+  setSyncInUseProbe,
+  startSyncTimer,
   stopSyncTimer,
 } from "../src/sync";
 import * as apiClient from "../src/api-client";
@@ -503,5 +505,63 @@ describe("enqueueIfCloud — encolado de bajas de maestros", () => {
     const count = getDb().prepare("SELECT COUNT(*) as n FROM sync_queue").get() as { n: number };
     expect(count.n).toBe(0);
     vi.mocked(apiClient.isCloudConnected).mockReturnValue(true);
+  });
+});
+
+describe("frecuencia de consulta a la nube", () => {
+  const MIN = 60_000;
+  let inUse = true;
+  const pulls = (): number =>
+    authorizedFetchMock.mock.calls.filter(([url]) => String(url).includes("/sync/pull")).length;
+  const pullsDuring = async (ms: number): Promise<number> => {
+    const before = pulls();
+    await vi.advanceTimersByTimeAsync(ms);
+    return pulls() - before;
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    inUse = true;
+    setSyncInUseProbe(() => inUse);
+  });
+  afterEach(() => {
+    stopSyncTimer();
+    setSyncInUseProbe(() => true);
+    vi.useRealTimers();
+  });
+
+  it("en uso consulta cada 3 s; sin uso, cada 10 min; y al volver, enseguida", async () => {
+    startSyncTimer();
+    expect(await pullsDuring(MIN)).toBe(20);
+
+    inUse = false;
+    await pullsDuring(5 * MIN);
+    expect(await pullsDuring(60 * MIN)).toBe(6);
+
+    inUse = true;
+    expect(await pullsDuring(3_000)).toBe(1);
+  });
+
+  it("sin uso, un cambio local igual sube al instante", async () => {
+    inUse = false;
+    startSyncTimer();
+    await pullsDuring(6 * MIN);
+    enqueueChange("client", "c-idle", "create", { name: "ACME" });
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(queueRow().synced_at).not.toBeNull();
+  });
+
+  it("sin uso y con la nube caída, reintenta los pendientes cada minuto", async () => {
+    inUse = false;
+    startSyncTimer();
+    await pullsDuring(6 * MIN);
+    vi.mocked(apiClient.apiTestConnection).mockResolvedValue(false);
+    enqueueChange("client", "c-off", "create", { name: "ACME" });
+    await vi.advanceTimersByTimeAsync(1_000);
+    vi.mocked(apiClient.apiTestConnection).mockClear();
+    await vi.advanceTimersByTimeAsync(10 * MIN);
+    const tries = vi.mocked(apiClient.apiTestConnection).mock.calls.length;
+    expect(tries).toBeGreaterThanOrEqual(9);
+    expect(tries).toBeLessThanOrEqual(10);
   });
 });
